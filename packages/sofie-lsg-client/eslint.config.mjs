@@ -1,0 +1,6 @@
+import { generateEslintConfig } from '@sofie-automation/code-standard-preset/eslint/main.mjs'
+
+export default await generateEslintConfig({
+	ignores: ['dist'],
+	testRunner: 'vitest',
+})

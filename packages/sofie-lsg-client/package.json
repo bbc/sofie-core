@@ -1,0 +1,57 @@
+{
+	"name": "@sofie-automation/sofie-lsg-client",
+	"version": "0.0.0",
+	"description": "Typescript API wrapper for the Live Status Gateway and Live Action API",
+	"license": "MIT",
+	"main": "dist/index.js",
+	"typings": "dist/index.d.ts",
+	"files": [
+		"/dist",
+		"/CHANGELOG.md",
+		"/README.md",
+		"/LICENSE"
+	],
+	"scripts": {
+		"prepare": "husky",
+		"build": "tsc -p tsconfig.build.json",
+		"lint:eslint": "eslint .",
+		"lint:prettier": "prettier --check .",
+		"lint": "yarn lint:eslint && yarn lint:prettier",
+		"lint:fix": "yarn lint:eslint --fix && yarn lint:prettier --write",
+		"license-validate": "sofie-licensecheck",
+		"unit": "vitest run",
+		"test": "yarn lint && yarn unit",
+		"validate:dependencies": "yarn npm audit --environment production && yarn license-validate",
+		"validate:dev-dependencies": "yarn npm audit --environment development",
+		"release": "sofie-version",
+		"prerelease": "sofie-version --prerelease"
+	},
+	"prettier": "@sofie-automation/code-standard-preset/.prettierrc.json",
+	"lint-staged": {
+		"*.{css,json,md,scss}": [
+			"prettier --check"
+		],
+		"*.{ts,tsx,js,jsx,mjs,cjs}": [
+			"eslint"
+		]
+	},
+	"engines": {
+		"node": ">= 22.12"
+	},
+	"packageManager": "yarn@4.12.0",
+	"dependencies": {
+		"tslib": "^2.8.1",
+		"valtio": "^2.3.2"
+	},
+	"devDependencies": {
+		"@eslint/js": "^10.0.1",
+		"@sofie-automation/code-standard-preset": "^3.2.2",
+		"@types/node": "^26.1.1",
+		"eslint": "^9",
+		"husky": "^9",
+		"lint-staged": "^15",
+		"prettier": "^3",
+		"typescript": "~5.7",
+		"vitest": "^4.1.10"
+	}
+}
