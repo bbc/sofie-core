@@ -5,6 +5,7 @@
 	"compilerOptions": {
 		"outDir": "./dist",
 		"baseUrl": "./",
+		"lib": ["ES2022", "DOM"],
 		"paths": {
 			"*": ["./node_modules/*"],
 			"@sofie-automation/sofie-lsg-client": ["./src/index.ts"]

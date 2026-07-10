@@ -1,0 +1,88 @@
+import { ResolvedPart, ResolvedPartState } from '@sofie-automation/live-status-gateway-api/dist'
+import { Base } from './base.js'
+import { SofieClient } from '../client/index.js'
+
+export class Part extends Base<ResolvedPart> {
+	public playlistId!: string
+	public rundownId!: string
+	public segmentId!: string
+	public name!: string
+	public autoNext?: boolean
+	public instanceId!: string
+	public externalId!: string
+	public rank!: number
+	public invalid!: boolean
+	public floated!: boolean
+	public untimed!: boolean
+	public invalidReason?: ResolvedPart['invalidReason']
+	public state?: ResolvedPartState
+	public createdByAdLib!: boolean
+	public publicData?: ResolvedPart['publicData']
+	public timing!: ResolvedPart['timing']
+	public pieces!: ResolvedPart['pieces']
+	public additionalProperties?: ResolvedPart['additionalProperties']
+
+	constructor(client: SofieClient, data: ResolvedPart, playlistId: string, rundownId: string, segmentId: string) {
+		super(client)
+		this.id = data.id
+		this.playlistId = playlistId
+		this.rundownId = rundownId
+		this.segmentId = segmentId
+		this._applyData(data)
+	}
+
+	get isLive(): boolean {
+		return this.state === ResolvedPartState.CURRENT
+	}
+
+	// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
+	async take() {
+		return this.client.rest.playlists.take({
+			playlistId: this.playlistId,
+			takeRequest: { fromPartInstanceId: this.instanceId },
+		})
+	}
+
+	// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
+	async rename(newName: string) {
+		const studioId = this.client.studioId
+		if (!studioId) {
+			throw new Error('studioId is required for part.rename() — set it in SofieClient options')
+		}
+		return this.client.rest.ingest.putPart({
+			studioId,
+			playlistId: this.playlistId,
+			rundownId: this.rundownId,
+			segmentId: this.segmentId,
+			partId: this.id,
+			part: {
+				externalId: this.externalId,
+				name: newName,
+				rank: this.rank,
+			},
+		})
+	}
+
+	_patch(data: ResolvedPart): void {
+		this._applyData(data)
+		this.emit('update', this)
+	}
+
+	private _applyData(data: ResolvedPart): void {
+		this.name = data.name
+		this.autoNext = data.autoNext
+		this.instanceId = data.instanceId
+		this.externalId = data.externalId
+		this.rank = data.rank
+		this.invalid = data.invalid
+		this.floated = data.floated
+		this.untimed = data.untimed
+		this.invalidReason = data.invalidReason
+		this.state = data.state
+		this.createdByAdLib = data.createdByAdLib
+		this.publicData = data.publicData
+		this.timing = data.timing
+		this.pieces = data.pieces
+		this.additionalProperties = data.additionalProperties
+	}
+}

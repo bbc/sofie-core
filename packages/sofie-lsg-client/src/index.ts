@@ -1,1 +1,29 @@
 export const PACKAGE_NAME = '@sofie-automation/sofie-lsg-client'
+
+export { SofieClient, LSGEvents } from './client/index.js'
+export { isLSGEvent } from './handlers/lsgHandler.js'
+export type { ConnectionOptions, SofieClientOptions } from './handlers/types.js'
+
+export { PlaylistManager } from './managers/playlistManager.js'
+export { SegmentManager } from './managers/segmentManager.js'
+export { PartManager } from './managers/partManager.js'
+
+export { Playlist } from './structures/playlist.js'
+export type { IPlaylist } from './structures/playlist.js'
+export { Segment } from './structures/segment.js'
+export { Part } from './structures/part.js'
+
+export { useLiveState } from './react/useLiveState.js'
+
+export {
+	ResolvedPartState,
+	PlaylistActivationStatus,
+	ResolvedPlaylistTimingType,
+} from '@sofie-automation/live-status-gateway-api/dist'
+
+export type {
+	ResolvedPlaylistEvent,
+	ResolvedRundown,
+	ResolvedSegment,
+	ResolvedPart,
+} from '@sofie-automation/live-status-gateway-api/dist'

@@ -35,11 +35,18 @@
 			"eslint"
 		]
 	},
+	"peerDependencies": {
+		"react": ">=18",
+		"valtio": ">=2"
+	},
 	"engines": {
 		"node": ">= 22.12"
 	},
 	"packageManager": "yarn@4.12.0",
 	"dependencies": {
+		"@sofie-automation/live-status-gateway-api": "26.3.0-nightly-nightly-fix-property-access-error-during-rundown-deactivation-20260528-103047-58ef28f.0",
+		"@sofie-automation/openapi": "26.3.0-nightly-nightly-fix-property-access-error-during-rundown-deactivation-20260528-103047-58ef28f.0",
+		"eventemitter3": "^5.0.4",
 		"tslib": "^2.8.1",
 		"valtio": "^2.3.2"
 	},
@@ -47,10 +54,12 @@
 		"@eslint/js": "^10.0.1",
 		"@sofie-automation/code-standard-preset": "^3.2.2",
 		"@types/node": "^26.1.1",
+		"@types/react": "^19",
 		"eslint": "^9",
 		"husky": "^9",
 		"lint-staged": "^15",
 		"prettier": "^3",
+		"react": "^19",
 		"typescript": "~5.7",
 		"vitest": "^4.1.10"
 	}
