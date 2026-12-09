@@ -1,12 +1,13 @@
 import { SofieClient } from '../client/index.js'
 import { LiveStatusGatewayClient, Unsubscribe, isLiveStatusEventName } from '../connection/lsgConnection.js'
+import { EntityType } from '../contracts/entities.js'
 
 // TODO: use the LSG types for this somehow. We possibly need to change the LSG types.
 export enum LSGEvents {
-	PLAYLIST = 'playlist',
-	RUNDOWN = 'rundown',
-	SEGMENT = 'segment',
-	PART = 'part',
+	PLAYLIST = EntityType.PLAYLIST,
+	RUNDOWN = EntityType.RUNDOWN,
+	SEGMENT = EntityType.SEGMENT,
+	PART = EntityType.PART,
 	PIECE = 'piece',
 	SOURCE_LAYER = 'sourceLayer',
 	OUTPUT_LAYER = 'output',
