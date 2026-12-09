@@ -24,6 +24,18 @@ export class SofieClient extends EventEmitter {
 		this.parts = new PartManager(this)
 		this.connection = new LiveStatusGatewayClient(options.lsgAPI)
 		this.ws = new LSGHandler(this, this.connection)
+
+		// After the handlers, so their listeners are registered before the first message arrives.
+		this.connect()
+	}
+
+	/**
+	 * Connects to the Live Status Gateway. Called by the constructor.
+	 * After a failed attempt the connection keeps retrying by itself, unless reconnectDelayMs is false.
+	 */
+	connect(): void {
+		console.log(`[LSG] Connecting to the Live Status Gateway`)
+		this.connection.connect().catch((e) => console.error('[LSG] Connection attempt failed', e))
 	}
 
 	override on(event: string | symbol, listener: (...args: any[]) => void): this {
@@ -41,8 +53,9 @@ export class SofieClient extends EventEmitter {
 		return this
 	}
 
+	/** Disconnects from the Live Status Gateway and stops reconnecting, until connect() is called again. */
 	disconnect(): void {
-		this.ws.disconnect()
+		this.connection.disconnect()
 	}
 }
 

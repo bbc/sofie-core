@@ -51,26 +51,6 @@ export class LSGHandler {
 
 		// Registering this listener subscribes to the topic, and keeps it subscribed for as long as the handler lives.
 		this.connection.on('resolvedPlaylist', (data) => this.client.playlists.update(data))
-
-		this.connect()
-	}
-
-	get isConnected(): boolean {
-		return this.connection.isConnected
-	}
-
-	get lastHeartBeat(): Date | undefined {
-		return this.connection.lastHeartBeat
-	}
-
-	connect(): void {
-		console.log(`[LSG] Connecting to the Live Status Gateway`)
-		// The connection retries by itself after a failed attempt.
-		this.connection.connect().catch((e) => console.error('[LSG] Connection attempt failed', e))
-	}
-
-	disconnect(): void {
-		this.connection.disconnect()
 	}
 
 	ensureSubscribed(event: LSGEvents): void {
