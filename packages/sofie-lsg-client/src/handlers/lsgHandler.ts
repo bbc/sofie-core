@@ -1,6 +1,6 @@
-import type { ResolvedPlaylistEvent } from '@sofie-automation/live-status-gateway-api/dist'
 import { SofieClient } from '../client/index.js'
-import type { ConnectionOptions, LiveStatusEvent } from './types.js'
+import { LiveStatusGatewayClient, isLiveStatusEventName } from '../connection/lsgConnection.js'
+import type { ConnectionOptions } from './types.js'
 
 // TODO: use the LSG types for this somehow. We possibly need to change the LSG types.
 export enum LSGEvents {
@@ -17,7 +17,7 @@ export enum LSGEvents {
 	HEARTBEAT = 'heartbeat',
 }
 
-interface _lsgSubscribable {
+export interface _lsgSubscribable {
 	onPlaylist: () => void
 	onRundown: () => void
 	onSegment: () => void
@@ -37,53 +37,48 @@ export function isLSGEvent(event: string): event is LSGEvents {
 }
 
 // LSG handler takes topic updates from the provider (separated due to the current monolithic updates so only that layer has to change as the LSG gets support for gradual updates eventually)
+// The socket itself, the topic subscriptions and the message parsing are owned by the LiveStatusGatewayClient.
+// This class decides when to reconnect and feeds the registry managers.
 export class LSGHandler {
-	private socket: WebSocket | null = null
-	private connected = false
-	private lastHeartbeat: Date | undefined
-	private reqid = 0
+	private readonly connection: LiveStatusGatewayClient
 	private intentionalDisconnect = false
 	private reconnectTimeout: ReturnType<typeof setTimeout> | null = null
-	private readonly subscriptions = new Set<LSGEvents>()
+	/** Listeners that re-emit an LSG event on the SofieClient, one per event the client listens to. */
+	private readonly forwarders = new Map<LSGEvents, (data: unknown) => void>()
+
 	constructor(
 		private readonly client: SofieClient,
-		private readonly config: ConnectionOptions
+		config: ConnectionOptions
 	) {
-		this.subscriptions.add(LSGEvents.RESOLVED_PLAYLIST)
+		this.connection = new LiveStatusGatewayClient(config)
+
+		this.connection.on('connected', () => this.client.emit('connected'))
+		this.connection.on('disconnected', () => {
+			this.client.emit('disconnected')
+			this.scheduleReconnect()
+		})
+
+		// Registering this listener subscribes to the topic, and keeps it subscribed for as long as the handler lives.
+		this.connection.on('resolvedPlaylist', (data) => this.client.playlists.update(data))
+
 		this.connect()
 	}
 
 	get isConnected(): boolean {
-		return this.connected
+		return this.connection.isConnected
 	}
 
 	get lastHeartBeat(): Date | undefined {
-		return this.lastHeartbeat
-	}
-
-	get socketUrl(): string {
-		const protocol: string = this.config.useSSL ? 'wss://' : 'ws://'
-		const port: number = this.config.port ?? 8080
-		return `${protocol}${this.config.host}:${port}`
+		return this.connection.lastHeartBeat
 	}
 
 	connect(): void {
 		if (this.intentionalDisconnect) return
 
-		if (this.socket) {
-			this.socket.close()
-			this.socket = null
-		}
-
-		const socketUrl = this.socketUrl
-		console.log(`[LSG] Connecting to ${socketUrl}`)
-		this.socket = new WebSocket(socketUrl)
-
-		this.socket.addEventListener('open', () => this.handleOpen())
-		this.socket.addEventListener('message', (message) => this.handleMessage(message))
-		this.socket.addEventListener('close', () => this.handleClose())
-		this.socket.addEventListener('error', (error) => {
-			console.error('[LSG] WebSocket error', error)
+		console.log(`[LSG] Connecting to the Live Status Gateway`)
+		this.connection.connect().catch((e) => {
+			console.error('[LSG] Connection attempt failed', e)
+			this.scheduleReconnect()
 		})
 	}
 
@@ -93,111 +88,35 @@ export class LSGHandler {
 			clearTimeout(this.reconnectTimeout)
 			this.reconnectTimeout = null
 		}
-		this.connected = false
-		this.socket?.close()
-		this.socket = null
-		this.client.emit('disconnected')
+		this.connection.disconnect()
 	}
 
 	ensureSubscribed(event: LSGEvents): void {
-		if (this.subscriptions.has(event)) return
-		this.subscriptions.add(event)
-		if (this.connected) {
-			this.subscribe(event)
-		}
+		if (this.forwarders.has(event)) return
+
+		// The per-entity topics are not served by the Live Status Gateway yet.
+		if (!isLiveStatusEventName(event)) return
+
+		const forward = (data: unknown) => this.client.emit(event, data)
+		this.forwarders.set(event, forward)
+		this.connection.on(event, forward)
 	}
 
 	maybeUnsubscribe(event: LSGEvents): void {
-		if (event === LSGEvents.RESOLVED_PLAYLIST) return
-		if (!this.subscriptions.has(event)) return
-		this.subscriptions.delete(event)
-		if (this.connected) {
-			this.unsubscribe(event)
-		}
+		const forward = this.forwarders.get(event)
+		if (!forward || !isLiveStatusEventName(event)) return
+
+		this.forwarders.delete(event)
+		// The connection unsubscribes from the topic once it has no listeners left.
+		this.connection.off(event, forward)
 	}
 
-	private handleOpen(): void {
-		this.connected = true
-		this.lastHeartbeat = undefined
-		console.log('[LSG] Connected to WebSocket')
-		this.client.emit('connected')
+	private scheduleReconnect(): void {
+		if (this.intentionalDisconnect || this.reconnectTimeout) return
 
-		for (const event of this.subscriptions) {
-			this.subscribe(event)
-		}
-	}
-
-	private handleClose(): void {
-		const wasConnected = this.connected
-		this.connected = false
-		this.lastHeartbeat = new Date(Date.now() - 60_000)
-
-		if (wasConnected) {
-			console.log('[LSG] Disconnected from WebSocket')
-			this.client.emit('disconnected')
-		}
-
-		if (!this.intentionalDisconnect) {
-			this.reconnectTimeout = setTimeout(() => this.connect(), 3000)
-		}
-	}
-
-	private handleMessage(message: MessageEvent): void {
-		try {
-			const data = JSON.parse(String(message.data)) as LiveStatusEvent
-
-			if (!isLSGEvent(data.event)) {
-				console.warn(`[LSG] Received unknown event "${data.event}"`, data)
-				return
-			}
-
-			if (data.event === LSGEvents.HEARTBEAT) {
-				this.lastHeartbeat = new Date()
-			}
-
-			this.dispatch(data)
-			this.client.emit(data.event, data)
-		} catch (e) {
-			console.error('[LSG] Failed to parse WS message', e)
-		}
-	}
-
-	private dispatch(data: LiveStatusEvent): void {
-		switch (data.event) {
-			// eslint-disable-next-line @typescript-eslint/no-unsafe-enum-comparison
-			case LSGEvents.RESOLVED_PLAYLIST:
-				// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-				this.client.playlists.update(data as unknown as ResolvedPlaylistEvent)
-				break
-			default:
-				break
-		}
-	}
-
-	private subscribe(eventName: LSGEvents): void {
-		this.send({
-			event: 'subscribe',
-			subscription: { name: eventName },
-		})
-	}
-
-	private unsubscribe(eventName: LSGEvents): void {
-		this.send({
-			event: 'unsubscribe',
-			subscription: { name: eventName },
-		})
-	}
-
-	private send(event: { event: string; reqid?: number; [key: string]: unknown }): void {
-		if (!this.socket || !this.connected) {
-			throw new Error('[LSG] Cannot send WebSocket message: not connected')
-		}
-
-		if (event.reqid !== 0 && !event.reqid) {
-			this.send({ ...event, reqid: this.reqid++ })
-			return
-		}
-
-		this.socket.send(JSON.stringify(event))
+		this.reconnectTimeout = setTimeout(() => {
+			this.reconnectTimeout = null
+			this.connect()
+		}, 3000)
 	}
 }

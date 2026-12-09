@@ -6,8 +6,10 @@ import {
 	BucketsEvent,
 	GlobalAdLibStatus,
 	HeartbeatEvent,
+	NotificationsEvent,
 	PackagesEvent,
 	PongEvent,
+	ResolvedPlaylistEvent,
 	SegmentsEvent,
 	Slash,
 	StudioEvent,
@@ -43,15 +45,27 @@ export interface ILiveStatus {
 	subscriptionStatus: SubscriptionStatusError | SubscriptionStatusSuccess
 	studio: StudioEvent
 	activePlaylist: ActivePlaylistEvent
-	extendedActivePlaylist: ActivePlaylistEvent
+	resolvedPlaylist: ResolvedPlaylistEvent
 	activePieces: ActivePiecesEvent
 	segments: SegmentsEvent
+	notifications: NotificationsEvent
 	buckets: BucketsEvent
 	packages: PackagesEvent
 }
 export type LiveStatusHandlers = {
 	[K in keyof ILiveStatus]: [NonNullable<ILiveStatus[K]>]
 }
+
+/**
+ * Lifecycle events of the socket itself, emitted next to the LSG messages.
+ * `disconnected` is only emitted when an open connection is lost or closed, not when a connection attempt fails.
+ */
+export type ConnectionLifecycleHandlers = {
+	connected: []
+	disconnected: []
+}
+
+export type LiveStatusClientHandlers = LiveStatusHandlers & ConnectionLifecycleHandlers
 
 export type AdLib = AdLibStatus | GlobalAdLibStatus
 
@@ -79,7 +93,19 @@ export const HEALTH_THRESHOLDS_IN_SECONDS = {
 	DISCONNECTED: -1,
 } as const
 
-export class LiveStatusGatewayClient extends EventEmitter<LiveStatusHandlers> {
+/**
+ * Whether a message with this event name can arrive from the Live Status Gateway.
+ * `ping` is excluded because only the client sends it.
+ */
+export function isLiveStatusEventName(eventName: string): eventName is keyof LiveStatusHandlers {
+	if (eventName === 'ping') return false
+	return (
+		Object.values<string>(LSG_META_EVENTS).includes(eventName) ||
+		Object.values<string>(SubscriptionName).includes(eventName)
+	)
+}
+
+export class LiveStatusGatewayClient extends EventEmitter<LiveStatusClientHandlers> {
 	private config: ConnectionOptions
 
 	private connection: WebSocket | undefined
@@ -106,6 +132,10 @@ export class LiveStatusGatewayClient extends EventEmitter<LiveStatusHandlers> {
 		return (
 			this.connectionHealth === CONNECTION_HEALTH.DISCONNECTED || this.connectionHealth === CONNECTION_HEALTH.IDLE
 		)
+	}
+
+	public get isConnected(): boolean {
+		return this.connected
 	}
 
 	public get connectionUrl(): string | undefined {
@@ -148,27 +178,33 @@ export class LiveStatusGatewayClient extends EventEmitter<LiveStatusHandlers> {
 		else if (this.connection) this.connection.close()
 
 		const protocol = this.config.useSSL ? 'wss' : 'ws'
-		this.connection = new WebSocket(`${protocol}://${this.config.host}:${this.config.port}`)
-		const connection = this.connection
+		const connection = new WebSocket(`${protocol}://${this.config.host}:${this.config.port}`)
+		this.connection = connection
+
+		// Events from a socket that has since been replaced (by connect() or disconnect()) must not touch the current state.
+		const isCurrent = () => this.connection === connection
 
 		return new Promise((resolve, reject) => {
-			const onOpen = () => {
-				this.connection?.removeEventListener('error', onError)
+			connection.addEventListener('open', () => {
+				if (!isCurrent()) return
 				this.handleOpen()
 				resolve()
-			}
+			})
 
-			const onError = (error: Event) => {
-				this.connection?.removeEventListener('open', onOpen)
-				this.handleClose(error)
+			connection.addEventListener('close', () => {
+				if (isCurrent()) this.handleClose()
+				// No-op if the connection was opened before.
 				reject(new Error(`Failed to connect to Live Status Gateway`))
-			}
+			})
 
-			connection.addEventListener('open', onOpen)
-
-			connection.addEventListener('close', onError)
+			// A close event always follows an error event, so the cleanup happens there.
+			connection.addEventListener('error', (error) => {
+				if (!isCurrent()) return
+				console.error('LiveStatusEventClient: Socket error!', error)
+			})
 
 			connection.addEventListener('message', (message) => {
+				if (!isCurrent()) return
 				try {
 					// Server heartbeat is only sent if there is no subscription traffic within 1 second
 					// because any message delays the heartbeat we treat messages as heartbeat too.
@@ -177,12 +213,9 @@ export class LiveStatusGatewayClient extends EventEmitter<LiveStatusHandlers> {
 					const data = JSON.parse(message.data.toString())
 					const eventName = data.event
 
-					if (
-						Object.values<LSG_META_EVENTS>(LSG_META_EVENTS).includes(eventName) ||
-						Object.values<SubscriptionName>(SubscriptionName).includes(eventName)
-					) {
-						if (data.event === LSG_META_EVENTS.HEARTBEAT) this.handleHeartbeat()
-						this.emit(data.event, data)
+					if (isLiveStatusEventName(eventName)) {
+						if (eventName === 'heartbeat') this.handleHeartbeat()
+						this.emit(eventName, data)
 					} else {
 						console.warn(`LiveStatusEventClient: Received unknown event "${eventName}"`)
 						console.warn(data)
@@ -191,8 +224,6 @@ export class LiveStatusGatewayClient extends EventEmitter<LiveStatusHandlers> {
 					console.error('Failed to parse LSG message', e)
 				}
 			})
-
-			connection.addEventListener('error', (error) => this.handleClose(error))
 		})
 	}
 
@@ -205,6 +236,8 @@ export class LiveStatusGatewayClient extends EventEmitter<LiveStatusHandlers> {
 		for (const subscription of this.activeSubscriptions) {
 			this.subscribe(subscription)
 		}
+
+		this.emit('connected')
 	}
 
 	/**
@@ -222,17 +255,16 @@ export class LiveStatusGatewayClient extends EventEmitter<LiveStatusHandlers> {
 		}
 	}
 
-	private handleClose(error?: Event) {
-		if (error) console.error('LiveStatusEventClient Disconnected: Socket error!', error)
+	private handleClose() {
+		const wasConnected = this.connected
 		this.connected = false
 		this.connection = undefined
 		this._lastHeartBeat = undefined
-	}
 
-	private cleanupState() {
-		this.connected = false
-		this.connection = undefined
-		this._lastHeartBeat = undefined
+		if (wasConnected) {
+			console.log('LiveStatusEventClient Disconnected')
+			this.emit('disconnected')
+		}
 	}
 
 	private handleHeartbeat() {
@@ -297,7 +329,10 @@ export class LiveStatusGatewayClient extends EventEmitter<LiveStatusHandlers> {
 	 * @param handler The handler function that receives event data
 	 * @returns The current instance (for chaining)
 	 */
-	public on<K extends keyof LiveStatusHandlers>(event: K, handler: (...args: LiveStatusHandlers[K]) => void): this {
+	public on<K extends keyof LiveStatusClientHandlers>(
+		event: K,
+		handler: (...args: LiveStatusClientHandlers[K]) => void
+	): this {
 		if (
 			this.listenerCount(event) === 0 &&
 			// System topics as those are always active, cannot subscribe or unsubscribe.
@@ -319,7 +354,10 @@ export class LiveStatusGatewayClient extends EventEmitter<LiveStatusHandlers> {
 	 * @param handler The handler function that receives event data
 	 * @returns The current instance (for chaining)
 	 */
-	public off<K extends keyof LiveStatusHandlers>(event: K, handler: (...args: LiveStatusHandlers[K]) => void): this {
+	public off<K extends keyof LiveStatusClientHandlers>(
+		event: K,
+		handler: (...args: LiveStatusClientHandlers[K]) => void
+	): this {
 		super.off(event, handler)
 		// We only remove the event handler for system topics as those are always active.
 		if (!Object.values<string>(SubscriptionName).includes(event)) return this
