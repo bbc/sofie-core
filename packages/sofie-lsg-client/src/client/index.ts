@@ -23,6 +23,8 @@ export class SofieClient extends EventEmitter {
 		this.segments = new SegmentManager(this)
 		this.parts = new PartManager(this)
 		this.connection = new LiveStatusGatewayClient(options.lsgAPI)
+		this.connection.on('connected', () => this.emit('connected'))
+		this.connection.on('disconnected', () => this.emit('disconnected'))
 		this.ws = new LSGHandler(this, this.connection)
 
 		// After the handlers, so their listeners are registered before the first message arrives.
