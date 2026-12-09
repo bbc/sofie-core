@@ -103,7 +103,9 @@ export class LiveStatusGatewayClient extends EventEmitter<LiveStatusHandlers> {
 	}
 
 	public get canConnect(): boolean {
-		return this.connectionHealth === CONNECTION_HEALTH.DISCONNECTED || this.connectionHealth === CONNECTION_HEALTH.IDLE
+		return (
+			this.connectionHealth === CONNECTION_HEALTH.DISCONNECTED || this.connectionHealth === CONNECTION_HEALTH.IDLE
+		)
 	}
 
 	public get connectionUrl(): string | undefined {
