@@ -1,5 +1,6 @@
 import { SofieClient } from '../client/index.js'
-import { LiveStatusGatewayClient, Unsubscribe, isLiveStatusEventName } from '../connection/lsgConnection.js'
+import { LiveStatusGatewayClient, isLiveStatusEventName } from '../connection/lsgConnection.js'
+import type { Unsubscribe } from '../contracts/eventSource.js'
 import { EntityType } from '../contracts/entities.js'
 
 // TODO: use the LSG types for this somehow. We possibly need to change the LSG types.
@@ -59,7 +60,7 @@ export class LSGHandler {
 
 		this.forwarders.set(
 			event,
-			this.connection.listen(event, (data: unknown) => this.client.emit(event, data))
+			this.connection.on(event, (data: unknown) => this.client.emit(event, data))
 		)
 	}
 

@@ -17,8 +17,8 @@ import {
 	SubscriptionStatusError,
 	SubscriptionStatusSuccess,
 } from '@sofie-automation/live-status-gateway-api'
-import EventEmitter from 'eventemitter3'
 import { ConnectionOptions, LsgConnectionOptions } from '../handlers/types.js'
+import { EventSource } from '../contracts/eventSource.js'
 
 const defaultConfig: Required<LsgConnectionOptions> = {
 	host: 'localhost',
@@ -68,9 +68,6 @@ export type ConnectionLifecycleHandlers = {
 
 export type LiveStatusClientHandlers = LiveStatusHandlers & ConnectionLifecycleHandlers
 
-/** Removes the listener it was returned for. Calling it more than once has no effect. */
-export type Unsubscribe = () => void
-
 export type AdLib = AdLibStatus | GlobalAdLibStatus
 
 export enum LSG_META_EVENTS {
@@ -109,7 +106,7 @@ export function isLiveStatusEventName(eventName: string): eventName is keyof Liv
 	)
 }
 
-export class LiveStatusGatewayClient extends EventEmitter<LiveStatusClientHandlers> {
+export class LiveStatusGatewayClient extends EventSource<LiveStatusClientHandlers> {
 	private config: ConnectionOptions
 	private readonly reconnectDelayMs: number | false
 
@@ -362,74 +359,15 @@ export class LiveStatusGatewayClient extends EventEmitter<LiveStatusClientHandle
 	}
 
 	/**
-	 * Registers a listener for the specified event and automatically subscribes via WebSocket
-	 * if this is the first listener for the event.
-	 *
-	 * @param event The event to listen to
-	 * @param handler The handler function that receives event data
-	 * @returns The current instance (for chaining)
+	 * Subscribes to the topic via WebSocket when it gets its first listener.
+	 * The meta events (heartbeat, pong, …) are always sent, so they cannot be subscribed to.
 	 */
-	public on<K extends keyof LiveStatusClientHandlers>(
-		event: K,
-		handler: (...args: LiveStatusClientHandlers[K]) => void
-	): this {
-		if (
-			this.listenerCount(event) === 0 &&
-			// System topics as those are always active, cannot subscribe or unsubscribe.
-			// Event handler is still registered.
-			Object.values<string>(SubscriptionName).includes(event)
-		) {
-			this.subscribe(event as SubscriptionName)
-		}
-		super.on(event, handler)
-
-		return this
+	protected override onFirstListener(topic: keyof LiveStatusClientHandlers): void {
+		if (Object.values<string>(SubscriptionName).includes(topic)) this.subscribe(topic as SubscriptionName)
 	}
 
-	/**
-	 * Like on(), but returns a function that removes this one registration again.
-	 * Registering the same handler twice gives two registrations, each removed by its own function.
-	 *
-	 * @param event The event to listen to
-	 * @param handler The handler function that receives event data
-	 * @returns A function that removes the listener, and unsubscribes via WebSocket if it was the last one
-	 */
-	public listen<K extends keyof LiveStatusClientHandlers>(
-		event: K,
-		handler: (...args: LiveStatusClientHandlers[K]) => void
-	): Unsubscribe {
-		// eventemitter3's off() removes every copy of a function, so each registration gets its own wrapper.
-		const wrapped = (...args: LiveStatusClientHandlers[K]) => handler(...args)
-		this.on(event, wrapped)
-
-		let active = true
-		return () => {
-			if (!active) return
-			active = false
-			this.off(event, wrapped)
-		}
-	}
-
-	/**
-	 * Removes a listener for the specified event and automatically unsubscribes via WebSocket
-	 * if this is the only listener for the event
-	 *
-	 * @param event The event to unsubscribe from
-	 * @param handler The handler function that receives event data
-	 * @returns The current instance (for chaining)
-	 */
-	public off<K extends keyof LiveStatusClientHandlers>(
-		event: K,
-		handler: (...args: LiveStatusClientHandlers[K]) => void
-	): this {
-		super.off(event, handler)
-		// We only remove the event handler for system topics as those are always active.
-		if (!Object.values<string>(SubscriptionName).includes(event)) return this
-
-		if (this.listenerCount(event) === 0) {
-			this.unsubscribe(event as SubscriptionName)
-		}
-
-		return this
+	/** Unsubscribes from the topic via WebSocket when its last listener is removed. */
+	protected override onLastListener(topic: keyof LiveStatusClientHandlers): void {
+		if (Object.values<string>(SubscriptionName).includes(topic)) this.unsubscribe(topic as SubscriptionName)
 	}
 }

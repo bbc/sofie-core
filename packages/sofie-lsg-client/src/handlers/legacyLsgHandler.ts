@@ -1,5 +1,6 @@
 import { SofieClient } from '../client/index.js'
-import { LiveStatusGatewayClient, LiveStatusHandlers, Unsubscribe } from '../connection/lsgConnection.js'
+import { LiveStatusGatewayClient, LiveStatusHandlers } from '../connection/lsgConnection.js'
+import type { Unsubscribe } from '../contracts/eventSource.js'
 
 /** A message the current LSG protocol can send, named as in the LSG schema. */
 export type LegacyLsgTopic = keyof LiveStatusHandlers
@@ -33,7 +34,7 @@ export class LegacyLSGHandler implements ILegacyLsgSubscribable {
 	}
 
 	on<K extends LegacyLsgTopic>(topic: K, listener: LegacyLsgListener<K>): Unsubscribe {
-		return this.connection.listen(topic, listener)
+		return this.connection.on(topic, listener)
 	}
 
 	ensureSubscribed(topic: LegacyLsgTopic): void {
