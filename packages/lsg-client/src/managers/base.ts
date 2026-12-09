@@ -1,6 +1,6 @@
 import { proxy } from 'valtio/vanilla'
-import { SofieClient } from '../client/index.js'
-import { Base } from '../structures/base.js'
+import { SofieClient } from '#lsg-client/client/index.js'
+import { Base } from '#lsg-client/structures/base.js'
 
 export abstract class BaseManager<T extends Base<TData>, TData extends { id: string }> {
 	public readonly cache = new Map<string, T>()

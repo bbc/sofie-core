@@ -7,7 +7,7 @@ import {
 	TTimerStatus,
 } from '@sofie-automation/live-status-gateway-api/dist'
 import { Base } from './base.js'
-import { SofieClient } from '../client/index.js'
+import { SofieClient } from '#lsg-client/client/index.js'
 
 export type IPlaylist = Omit<ResolvedPlaylistEvent, 'event'>
 

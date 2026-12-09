@@ -1,6 +1,6 @@
-import { SofieClient } from '../client/index.js'
-import { LiveStatusGatewayClient, LiveStatusHandlers } from '../connection/lsgConnection.js'
-import type { Unsubscribe } from '../contracts/eventSource.js'
+import { SofieClient } from '#lsg-client/client/index.js'
+import { LiveStatusGatewayClient, LiveStatusHandlers } from '#lsg-client/connection/lsgConnection.js'
+import type { Unsubscribe } from '#lsg-client/contracts/eventSource.js'
 
 /** A message the current LSG protocol can send, named as in the LSG schema. */
 export type LegacyLsgTopic = keyof LiveStatusHandlers

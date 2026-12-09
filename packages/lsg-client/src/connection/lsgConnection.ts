@@ -17,8 +17,8 @@ import {
 	SubscriptionStatusError,
 	SubscriptionStatusSuccess,
 } from '@sofie-automation/live-status-gateway-api'
-import { ConnectionOptions, LsgConnectionOptions } from '../handlers/types.js'
-import { EventSource } from '../contracts/eventSource.js'
+import { ConnectionOptions, LsgConnectionOptions } from '#lsg-client/handlers/types.js'
+import { EventSource } from '#lsg-client/contracts/eventSource.js'
 
 const defaultConfig: Required<LsgConnectionOptions> = {
 	host: 'localhost',

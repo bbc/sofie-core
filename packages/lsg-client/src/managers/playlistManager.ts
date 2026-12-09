@@ -1,6 +1,6 @@
 import { BaseManager } from './base.js'
-import { SofieClient } from '../client/index.js'
-import { Playlist } from '../structures/playlist.js'
+import { SofieClient } from '#lsg-client/client/index.js'
+import { Playlist } from '#lsg-client/structures/playlist.js'
 import { ResolvedPlaylistEvent } from '@sofie-automation/live-status-gateway-api/dist'
 
 export class PlaylistManager extends BaseManager<Playlist, ResolvedPlaylistEvent> {

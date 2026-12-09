@@ -1,7 +1,7 @@
-import { SofieClient } from '../client/index.js'
-import { LiveStatusGatewayClient, isLiveStatusEventName } from '../connection/lsgConnection.js'
-import type { Unsubscribe } from '../contracts/eventSource.js'
-import { EntityType } from '../contracts/entities.js'
+import { SofieClient } from '#lsg-client/client/index.js'
+import { LiveStatusGatewayClient, isLiveStatusEventName } from '#lsg-client/connection/lsgConnection.js'
+import type { Unsubscribe } from '#lsg-client/contracts/eventSource.js'
+import { EntityType } from '#lsg-client/contracts/entities.js'
 
 // TODO: use the LSG types for this somehow. We possibly need to change the LSG types.
 export enum LSGEvents {

@@ -1,8 +1,8 @@
 import { BaseManager } from './base.js'
-import { Part } from '../structures/part.js'
+import { Part } from '#lsg-client/structures/part.js'
 import { ResolvedPart } from '@sofie-automation/live-status-gateway-api/dist'
-import { Playlist } from '../structures/playlist.js'
-import { SofieClient } from '../client/index.js'
+import { Playlist } from '#lsg-client/structures/playlist.js'
+import { SofieClient } from '#lsg-client/client/index.js'
 
 // These managers should't care about splitting the data out of the parent strucutre. The LSG handler should use a shim to only update the manager with relevant data.
 export class PartManager extends BaseManager<Part, ResolvedPart> {

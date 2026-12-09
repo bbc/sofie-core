@@ -15,6 +15,8 @@ module.exports = {
 		],
 	},
 	moduleNameMapper: {
+		// Package-internal alias from the imports field of package.json, pointed at the sources instead of dist
+		'^#lsg-client/(.+)\\.js$': '<rootDir>/src/$1',
 		// Jest is not happy with esm modules, we need to point it to the source files instead
 		'(.+)\\.js$': '$1',
 	},

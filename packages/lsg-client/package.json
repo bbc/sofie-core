@@ -1,23 +1,26 @@
 {
-	"name": "@sofie-automation/sofie-lsg-client",
+	"name": "@sofie-automation/lsg-client",
 	"version": "26.9.3",
 	"description": "Typescript API wrapper for the Live Status Gateway and Live Action API",
 	"main": "dist/index.js",
 	"typings": "dist/index.d.ts",
+	"imports": {
+		"#lsg-client/*": "./dist/*"
+	},
 	"license": "MIT",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/Sofie-Automation/sofie-core.git",
-		"directory": "packages/sofie-lsg-client"
+		"directory": "packages/lsg-client"
 	},
 	"bugs": {
 		"url": "https://github.com/Sofie-Automation/sofie-core/issues"
 	},
-	"homepage": "https://github.com/Sofie-Automation/sofie-core/blob/main/packages/sofie-lsg-client#readme",
+	"homepage": "https://github.com/Sofie-Automation/sofie-core/blob/main/packages/lsg-client#readme",
 	"scripts": {
 		"build": "run -T rimraf dist && run build:main",
 		"build:main": "run -T tsc -p tsconfig.build.json",
-		"lint": "run -T lint packages/sofie-lsg-client",
+		"lint": "run -T lint packages/lsg-client",
 		"unit": "run -T jest",
 		"test": "run lint && run unit",
 		"watch": "run -T jest --watch",

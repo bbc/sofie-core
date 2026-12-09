@@ -1,4 +1,4 @@
-# @sofie-automation/sofie-lsg-client
+# @sofie-automation/lsg-client
 
 Typescript API wrapper for the Live Status Gateway and Live Action API
 

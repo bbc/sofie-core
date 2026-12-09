@@ -1,11 +1,11 @@
 import EventEmitter from 'eventemitter3'
-import { LSGHandler, isLSGEvent, LSGEvents } from '../handlers/lsgHandler.js'
-import { RestHandler } from '../handlers/restHandler.js'
-import { LiveStatusGatewayClient } from '../connection/lsgConnection.js'
-import { PlaylistManager } from '../managers/playlistManager.js'
-import { SegmentManager } from '../managers/segmentManager.js'
-import { PartManager } from '../managers/partManager.js'
-import { SofieClientOptions } from '../handlers/types.js'
+import { LSGHandler, isLSGEvent, LSGEvents } from '#lsg-client/handlers/lsgHandler.js'
+import { RestHandler } from '#lsg-client/handlers/restHandler.js'
+import { LiveStatusGatewayClient } from '#lsg-client/connection/lsgConnection.js'
+import { PlaylistManager } from '#lsg-client/managers/playlistManager.js'
+import { SegmentManager } from '#lsg-client/managers/segmentManager.js'
+import { PartManager } from '#lsg-client/managers/partManager.js'
+import { SofieClientOptions } from '#lsg-client/handlers/types.js'
 
 export class SofieClient extends EventEmitter {
 	public readonly playlists: PlaylistManager

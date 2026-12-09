@@ -1,8 +1,8 @@
 import { BaseManager } from './base.js'
-import { Segment } from '../structures/segment.js'
+import { Segment } from '#lsg-client/structures/segment.js'
 import { ResolvedSegment } from '@sofie-automation/live-status-gateway-api/dist'
-import { Playlist } from '../structures/playlist.js'
-import { SofieClient } from '../client/index.js'
+import { Playlist } from '#lsg-client/structures/playlist.js'
+import { SofieClient } from '#lsg-client/client/index.js'
 
 // same note as the part manager
 export class SegmentManager extends BaseManager<Segment, ResolvedSegment> {
