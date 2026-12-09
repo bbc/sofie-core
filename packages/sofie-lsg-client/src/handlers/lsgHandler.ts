@@ -1,6 +1,5 @@
 import { SofieClient } from '../client/index.js'
 import { LiveStatusGatewayClient, Unsubscribe, isLiveStatusEventName } from '../connection/lsgConnection.js'
-import type { ConnectionOptions } from './types.js'
 
 // TODO: use the LSG types for this somehow. We possibly need to change the LSG types.
 export enum LSGEvents {
@@ -40,7 +39,6 @@ export function isLSGEvent(event: string): event is LSGEvents {
 // The socket itself, the topic subscriptions and the message parsing are owned by the LiveStatusGatewayClient.
 // This class decides when to reconnect and feeds the registry managers.
 export class LSGHandler {
-	private readonly connection: LiveStatusGatewayClient
 	private intentionalDisconnect = false
 	private reconnectTimeout: ReturnType<typeof setTimeout> | null = null
 	/** Unsubscribe functions of the listeners that re-emit an LSG event on the SofieClient, one per event the client listens to. */
@@ -48,10 +46,8 @@ export class LSGHandler {
 
 	constructor(
 		private readonly client: SofieClient,
-		config: ConnectionOptions
+		private readonly connection: LiveStatusGatewayClient
 	) {
-		this.connection = new LiveStatusGatewayClient(config)
-
 		this.connection.on('connected', () => this.client.emit('connected'))
 		this.connection.on('disconnected', () => {
 			this.client.emit('disconnected')
