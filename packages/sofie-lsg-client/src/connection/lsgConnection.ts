@@ -151,7 +151,7 @@ export class LiveStatusGatewayClient extends EventEmitter<LiveStatusHandlers> {
 		this.connection = new WebSocket(`${protocol}://${this.config.host}:${this.config.port}`)
 		const connection = this.connection
 
-		return new Promise((resolve) => {
+		return new Promise((resolve, reject) => {
 			const onOpen = () => {
 				this.connection?.removeEventListener('error', onError)
 				this.handleOpen()
@@ -161,6 +161,7 @@ export class LiveStatusGatewayClient extends EventEmitter<LiveStatusHandlers> {
 			const onError = (error: Event) => {
 				this.connection?.removeEventListener('open', onOpen)
 				this.handleClose(error)
+				reject(new Error(`Failed to connect to Live Status Gateway`))
 			}
 
 			connection.addEventListener('open', onOpen)
@@ -195,10 +196,6 @@ export class LiveStatusGatewayClient extends EventEmitter<LiveStatusHandlers> {
 		})
 	}
 
-	private handleHeartbeat() {
-		this._lastHeartBeat = new Date()
-	}
-
 	private handleOpen() {
 		console.log('LiveStatusEventClient Connected!')
 		this.connected = true
@@ -210,11 +207,36 @@ export class LiveStatusGatewayClient extends EventEmitter<LiveStatusHandlers> {
 		}
 	}
 
+	/**
+	 * Manually closes the connection to the Live Status Gateway.
+	 * The connectionHealth will transition to IDLE.
+	 * Note: Event listeners are preserved and will automatically
+	 * re-subscribe if connect() is called again.
+	 */
+	public disconnect(): void {
+		if (this.connection) {
+			// 1. Close the socket
+			this.connection.close()
+			// 2. Perform immediate cleanup
+			this.handleClose()
+		}
+	}
+
 	private handleClose(error?: Event) {
 		if (error) console.error('LiveStatusEventClient Disconnected: Socket error!', error)
-		this.connected = false // This triggers CONNECTION_HEALTH.DISCONNECTED immediately
+		this.connected = false
 		this.connection = undefined
 		this._lastHeartBeat = undefined
+	}
+
+	private cleanupState() {
+		this.connected = false
+		this.connection = undefined
+		this._lastHeartBeat = undefined
+	}
+
+	private handleHeartbeat() {
+		this._lastHeartBeat = new Date()
 	}
 
 	// Useful for debugging

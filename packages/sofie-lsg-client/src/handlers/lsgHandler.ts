@@ -4,19 +4,29 @@ import type { ConnectionOptions, LiveStatusEvent } from './types.js'
 
 // TODO: use the LSG types for this somehow. We possibly need to change the LSG types.
 export enum LSGEvents {
-	PING = 'ping',
-	PONG = 'pong',
-	HEARTBEAT = 'heartbeat',
-	SUBSCRIBE = 'subscribe',
-	SUBSCRIPTION_STATUS = 'subscriptionStatus',
-	STUDIO = 'studio',
-	ACTIVE_PLAYLIST = 'activePlaylist',
+	PLAYLIST = 'playlist',
+	RUNDOWN = 'rundown',
+	SEGMENT = 'segment',
+	PART = 'part',
+	PIECE = 'piece',
+	SOURCE_LAYER = 'sourceLayer',
+	OUTPUT_LAYER = 'output',
+	AB_SESSION = 'abSession',
+	T_TIMER = 'tTimer',
 	RESOLVED_PLAYLIST = 'resolvedPlaylist',
-	ACTIVE_PIECES = 'activePieces',
-	SEGMENTS = 'segments',
-	AD_LIBS = 'adLibs',
-	BUCKETS = 'buckets',
-	RESERVED_PACKAGES = 'packages',
+	HEARTBEAT = 'heartbeat',
+}
+
+interface _lsgSubscribable {
+	onPlaylist: () => void
+	onRundown: () => void
+	onSegment: () => void
+	onPart: () => void
+	onPiece: () => void
+	onSourceLayer: () => void
+	onOutputLayer: () => void
+	onAbSession: () => void
+	onTtimer: () => void
 }
 
 // eslint-disable-next-line @sofie-automation/require-typed-object-values-and-entries
@@ -26,6 +36,7 @@ export function isLSGEvent(event: string): event is LSGEvents {
 	return LSG_EVENT_VALUES.has(event)
 }
 
+// LSG handler takes topic updates from the provider (separated due to the current monolithic updates so only that layer has to change as the LSG gets support for gradual updates eventually)
 export class LSGHandler {
 	private socket: WebSocket | null = null
 	private connected = false
