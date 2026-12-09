@@ -28,10 +28,7 @@ export class LegacyLSGHandler implements ILegacyLsgSubscribable {
 	constructor(
 		private readonly client: SofieClient,
 		private readonly connection: LiveStatusGatewayClient
-	) {
-		// Kept subscribed for as long as the handler lives.
-		this.on('resolvedPlaylist', (data) => this.client.playlists.update(data))
-	}
+	) {}
 
 	on<K extends LegacyLsgTopic>(topic: K, listener: LegacyLsgListener<K>): Unsubscribe {
 		return this.connection.on(topic, listener)

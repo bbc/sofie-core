@@ -1,8 +1,9 @@
 import { ResolvedPart, ResolvedPartState } from '@sofie-automation/live-status-gateway-api/dist'
+import type { PartEntity } from '#lsg-client/contracts/entities.js'
 import { Base } from './base.js'
 import { SofieClient } from '#lsg-client/client/index.js'
 
-export class Part extends Base<ResolvedPart> {
+export class Part extends Base<PartEntity> {
 	public playlistId!: string
 	public rundownId!: string
 	public segmentId!: string
@@ -19,15 +20,14 @@ export class Part extends Base<ResolvedPart> {
 	public createdByAdLib!: boolean
 	public publicData?: ResolvedPart['publicData']
 	public timing!: ResolvedPart['timing']
-	public pieces!: ResolvedPart['pieces']
 	public additionalProperties?: ResolvedPart['additionalProperties']
 
-	constructor(client: SofieClient, data: ResolvedPart, playlistId: string, rundownId: string, segmentId: string) {
+	constructor(client: SofieClient, data: PartEntity) {
 		super(client)
 		this.id = data.id
-		this.playlistId = playlistId
-		this.rundownId = rundownId
-		this.segmentId = segmentId
+		this.playlistId = data.playlistId
+		this.rundownId = data.rundownId
+		this.segmentId = data.segmentId
 		this._applyData(data)
 	}
 
@@ -63,12 +63,12 @@ export class Part extends Base<ResolvedPart> {
 		})
 	}
 
-	_patch(data: ResolvedPart): void {
+	_patch(data: PartEntity): void {
 		this._applyData(data)
 		this.emit('update', this)
 	}
 
-	private _applyData(data: ResolvedPart): void {
+	private _applyData(data: PartEntity): void {
 		this.name = data.name
 		this.autoNext = data.autoNext
 		this.instanceId = data.instanceId
@@ -82,7 +82,6 @@ export class Part extends Base<ResolvedPart> {
 		this.createdByAdLib = data.createdByAdLib
 		this.publicData = data.publicData
 		this.timing = data.timing
-		this.pieces = data.pieces
 		this.additionalProperties = data.additionalProperties
 	}
 }

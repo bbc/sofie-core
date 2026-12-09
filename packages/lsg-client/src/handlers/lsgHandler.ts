@@ -2,6 +2,7 @@ import { SofieClient } from '#lsg-client/client/index.js'
 import { LiveStatusGatewayClient, isLiveStatusEventName } from '#lsg-client/connection/lsgConnection.js'
 import type { Unsubscribe } from '#lsg-client/contracts/eventSource.js'
 import { EntityType } from '#lsg-client/contracts/entities.js'
+import type { IGranularSource } from '#lsg-client/contracts/granularSource.js'
 
 // TODO: use the LSG types for this somehow. We possibly need to change the LSG types.
 export enum LSGEvents {
@@ -46,10 +47,17 @@ export class LSGHandler {
 
 	constructor(
 		private readonly client: SofieClient,
-		private readonly connection: LiveStatusGatewayClient
+		private readonly connection: LiveStatusGatewayClient,
+		private readonly source: IGranularSource
 	) {
+		// Playlists and segments still come from the resolvedPlaylist topic, until their managers take entities.
 		// Registering this listener subscribes to the topic, and keeps it subscribed for as long as the handler lives.
 		this.connection.on('resolvedPlaylist', (data) => this.client.playlists.update(data))
+
+		this.source.on(EntityType.PART, (event) => {
+			if (event.type === 'upsert') this.client.parts.update(event.entity)
+			else this.client.parts.remove(event.id)
+		})
 	}
 
 	ensureSubscribed(event: LSGEvents): void {

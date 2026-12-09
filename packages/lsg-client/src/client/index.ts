@@ -2,6 +2,8 @@ import EventEmitter from 'eventemitter3'
 import { LSGHandler, isLSGEvent, LSGEvents } from '#lsg-client/handlers/lsgHandler.js'
 import { RestHandler } from '#lsg-client/handlers/restHandler.js'
 import { LiveStatusGatewayClient } from '#lsg-client/connection/lsgConnection.js'
+import { LegacyLSGHandler } from '#lsg-client/handlers/legacyLsgHandler.js'
+import { LegacyMapper } from '#lsg-client/mappers/legacy/legacyMapper.js'
 import { PlaylistManager } from '#lsg-client/managers/playlistManager.js'
 import { SegmentManager } from '#lsg-client/managers/segmentManager.js'
 import { PartManager } from '#lsg-client/managers/partManager.js'
@@ -25,7 +27,8 @@ export class SofieClient extends EventEmitter {
 		this.connection = new LiveStatusGatewayClient(options.lsgAPI)
 		this.connection.on('connected', () => this.emit('connected'))
 		this.connection.on('disconnected', () => this.emit('disconnected'))
-		this.ws = new LSGHandler(this, this.connection)
+		const legacy = new LegacyLSGHandler(this, this.connection)
+		this.ws = new LSGHandler(this, this.connection, new LegacyMapper(legacy))
 
 		// After the handlers, so their listeners are registered before the first message arrives.
 		this.connect()
