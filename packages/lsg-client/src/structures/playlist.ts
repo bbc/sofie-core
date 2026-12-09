@@ -1,15 +1,13 @@
 import {
 	ActivePlaylistQuickLoop,
 	PlaylistActivationStatus,
-	ResolvedPlaylistEvent,
 	ResolvedPlaylistTiming,
-	ResolvedRundown,
-	TTimerStatus,
 } from '@sofie-automation/live-status-gateway-api/dist'
+import type { PlaylistEntity } from '#lsg-client/contracts/entities.js'
 import { Base } from './base.js'
 import { SofieClient } from '#lsg-client/client/index.js'
 
-export type IPlaylist = Omit<ResolvedPlaylistEvent, 'event'>
+export type IPlaylist = PlaylistEntity
 
 export class Playlist extends Base implements IPlaylist {
 	id: string
@@ -19,15 +17,13 @@ export class Playlist extends Base implements IPlaylist {
 	playoutState?: any
 	publicData?: any
 	timing: ResolvedPlaylistTiming
-	tTimers: TTimerStatus[]
 	quickLoop?: ActivePlaylistQuickLoop | null | undefined
-	rundowns: ResolvedRundown[]
 	additionalProperties?: Record<string, any> | undefined
 	public name!: string
 	public activationStatus: PlaylistActivationStatus
 
 	// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
-	constructor(client: SofieClient, status: ResolvedPlaylistEvent) {
+	constructor(client: SofieClient, status: PlaylistEntity) {
 		super(client)
 		this.id = status.id
 		this.externalId = status.externalId
@@ -36,9 +32,7 @@ export class Playlist extends Base implements IPlaylist {
 		this.playoutState = status.playoutState
 		this.publicData = status.publicData
 		this.timing = status.timing
-		this.tTimers = status.tTimers
 		this.quickLoop = status.quickLoop
-		this.rundowns = status.rundowns
 		this.additionalProperties = status.additionalProperties
 		this.name = status.name
 		this.activationStatus = status.activationStatus
@@ -54,7 +48,7 @@ export class Playlist extends Base implements IPlaylist {
 	}
 
 	// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
-	_patch(status: ResolvedPlaylistEvent) {
+	_patch(status: PlaylistEntity) {
 		this.id = status.id
 		this.externalId = status.externalId
 		this.currentPartInstanceId = status.currentPartInstanceId
@@ -62,9 +56,7 @@ export class Playlist extends Base implements IPlaylist {
 		this.playoutState = status.playoutState
 		this.publicData = status.publicData
 		this.timing = status.timing
-		this.tTimers = status.tTimers
 		this.quickLoop = status.quickLoop
-		this.rundowns = status.rundowns
 		this.additionalProperties = status.additionalProperties
 		this.name = status.name
 		this.activationStatus = status.activationStatus
