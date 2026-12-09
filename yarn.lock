@@ -6810,7 +6810,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@sofie-automation/openapi@workspace:packages/openapi":
+"@sofie-automation/openapi@npm:26.9.3, @sofie-automation/openapi@workspace:packages/openapi":
   version: 0.0.0-use.local
   resolution: "@sofie-automation/openapi@workspace:packages/openapi"
   dependencies:
@@ -6908,6 +6908,23 @@ __metadata:
     winston: "npm:^3.19.0"
     ws: "npm:^8.23.0"
     zod: "npm:^4.6.7"
+  languageName: unknown
+  linkType: soft
+
+"@sofie-automation/sofie-lsg-client@workspace:packages/sofie-lsg-client":
+  version: 0.0.0-use.local
+  resolution: "@sofie-automation/sofie-lsg-client@workspace:packages/sofie-lsg-client"
+  dependencies:
+    "@sofie-automation/live-status-gateway-api": "npm:26.9.3"
+    "@sofie-automation/openapi": "npm:26.9.3"
+    "@types/react": "npm:^19"
+    eventemitter3: "npm:^5.0.4"
+    react: "npm:^19"
+    tslib: "npm:^2.9.1"
+    valtio: "npm:^2.3.2"
+  peerDependencies:
+    react: ">=18"
+    valtio: ">=2"
   languageName: unknown
   linkType: soft
 
@@ -8639,6 +8656,15 @@ __metadata:
     "@types/prop-types": "npm:*"
     csstype: "npm:^3.2.2"
   checksum: 10/0a5d73b1ba3ce73273b28cc50da78d520b1a8d4253075820dc5cf6c9e286ff6cb339b56bd613d05885fec214fbecd8137bddcbdb475612fdcc46e061d88f00fc
+  languageName: node
+  linkType: hard
+
+"@types/react@npm:^19":
+  version: 19.3.3
+  resolution: "@types/react@npm:19.3.3"
+  dependencies:
+    csstype: "npm:^3.2.2"
+  checksum: 10/d892d32fa78dcc07f937640e32815e8f792d664b661f2cf960d4f84f4799a0b774fbd45ee0ed6490040635038f3cee3a6bea641743be39c6965e8f4575accbcb
   languageName: node
   linkType: hard
 
@@ -14483,7 +14509,7 @@ asn1@evs-broadcast/node-asn1:
   languageName: node
   linkType: hard
 
-"eventemitter3@npm:^5.0.1":
+"eventemitter3@npm:^5.0.1, eventemitter3@npm:^5.0.4":
   version: 5.0.4
   resolution: "eventemitter3@npm:5.0.4"
   checksum: 10/54f5c8c543650d65f92d03dbef1bb73a682a920490c44699ad8f863a6b19bbca42fb7409aa09ca09cb98a44149d9a7bc1dffd55ca88a740bd928c7be0ad666a0
@@ -23788,6 +23814,13 @@ asn1@evs-broadcast/node-asn1:
   languageName: node
   linkType: hard
 
+"proxy-compare@npm:^3.0.1":
+  version: 3.0.1
+  resolution: "proxy-compare@npm:3.0.1"
+  checksum: 10/fa9ae15adc53577054405254da64cecb2b76ab30024c424f14e4556a165f6693773ee2eb73667e6d4be11244fa0581c235720165cc32e7ff77ed7156c4f88379
+  languageName: node
+  linkType: hard
+
 "proxy-from-env@npm:^1.1.0":
   version: 1.1.0
   resolution: "proxy-from-env@npm:1.1.0"
@@ -24469,6 +24502,13 @@ asn1@evs-broadcast/node-asn1:
   dependencies:
     loose-envify: "npm:^1.1.0"
   checksum: 10/261137d3f3993eaa2368a83110466fc0e558bc2c7f7ae7ca52d94f03aac945f45146bd85e5f481044db1758a1dbb57879e2fcdd33924e2dde1bdc550ce73f7bf
+  languageName: node
+  linkType: hard
+
+"react@npm:^19":
+  version: 19.3.1
+  resolution: "react@npm:19.3.1"
+  checksum: 10/8305f553520125f1b202998d403bf5b69de732d3e9d6ac3d42c53eeabc1c612a4f2ee68f5f9d17277258fc880252b0d5073750317a5c8801c83d9a4382e4b322
   languageName: node
   linkType: hard
 
@@ -28456,6 +28496,23 @@ asn1@evs-broadcast/node-asn1:
   version: 7.0.2
   resolution: "validate-npm-package-name@npm:7.0.2"
   checksum: 10/2a9bdc6fd5e4284c8e02279446bfd3c38c0c01222555fd3b00b4765d9d47b217d4a200910be71b80b958f6baf40d2d32e812a8632633a2ce376a9b3b74811072
+  languageName: node
+  linkType: hard
+
+"valtio@npm:^2.3.2":
+  version: 2.3.2
+  resolution: "valtio@npm:2.3.2"
+  dependencies:
+    proxy-compare: "npm:^3.0.1"
+  peerDependencies:
+    "@types/react": ">=18.0.0"
+    react: ">=18.0.0"
+  peerDependenciesMeta:
+    "@types/react":
+      optional: true
+    react:
+      optional: true
+  checksum: 10/4ef90500eb85c7f877451eaae2a89bfa473222cbbd8dbd7c81c89335e8c30a263ce83ac6f9caba5fbf91d17bc660c30899a04bd479282c1230b68786b1e475a7
   languageName: node
   linkType: hard
 

@@ -94,6 +94,7 @@ jobs:
           - shared-lib
           # - live-status-gateway-api # no tests yet
           - openapi
+          - sofie-lsg-client
         node-version: [22.x, 26.x]
         exclude:
           # blueprints should be developed against the node version that core runs them in
@@ -117,6 +118,10 @@ jobs:
 
           if [ "${{ matrix.package-name }}" = "openapi" ]; then
             yarn workspace @sofie-automation/openapi run build
+          elif [ "${{ matrix.package-name }}" = "sofie-lsg-client" ]; then
+            yarn build:single packages/live-status-gateway-api/tsconfig.build.json
+            yarn workspace @sofie-automation/openapi run build
+            yarn workspace @sofie-automation/sofie-lsg-client run build
           else
             yarn build:single packages/${{ matrix.package-name }}/tsconfig.build.json
           fi
@@ -178,6 +183,11 @@ jobs:
       - name: Build OpenAPI client library
         run: |
           yarn workspace @sofie-automation/openapi build
+        env:
+          CI: true
+      - name: Build LSG client library
+        run: |
+          yarn workspace @sofie-automation/sofie-lsg-client build
         env:
           CI: true
       - name: Modify dependencies to use npm packages

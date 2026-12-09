@@ -5,7 +5,7 @@
 		"packages/*/src/**/__mocks__/**/*",
 		"packages/*/src/**/integrationTests/**/*"
 	],
-	"exclude": ["node_modules/**", "packages/webui/**", "packages/openapi/**"],
+	"exclude": ["node_modules/**", "packages/webui/**", "packages/openapi/**", "packages/sofie-lsg-client/**"],
 	"compilerOptions": {
 		"resolveJsonModule": true,
 		"types": ["jest", "node"],

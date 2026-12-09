@@ -1,66 +1,56 @@
 {
 	"name": "@sofie-automation/sofie-lsg-client",
-	"version": "0.0.0",
+	"version": "26.9.3",
 	"description": "Typescript API wrapper for the Live Status Gateway and Live Action API",
-	"license": "MIT",
 	"main": "dist/index.js",
 	"typings": "dist/index.d.ts",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Sofie-Automation/sofie-core.git",
+		"directory": "packages/sofie-lsg-client"
+	},
+	"bugs": {
+		"url": "https://github.com/Sofie-Automation/sofie-core/issues"
+	},
+	"homepage": "https://github.com/Sofie-Automation/sofie-core/blob/main/packages/sofie-lsg-client#readme",
+	"scripts": {
+		"build": "run -T rimraf dist && run build:main",
+		"build:main": "run -T tsc -p tsconfig.build.json",
+		"lint": "run -T lint packages/sofie-lsg-client",
+		"unit": "run -T jest",
+		"test": "run lint && run unit",
+		"watch": "run -T jest --watch",
+		"validate:dependencies": "yarn npm audit --environment production && run license-validate",
+		"validate:dev-dependencies": "yarn npm audit --environment development",
+		"license-validate": "run -T sofie-licensecheck"
+	},
+	"engines": {
+		"node": ">=22.20.0"
+	},
 	"files": [
 		"/dist",
 		"/CHANGELOG.md",
 		"/README.md",
 		"/LICENSE"
 	],
-	"scripts": {
-		"prepare": "husky",
-		"build": "tsc -p tsconfig.build.json",
-		"lint:eslint": "eslint .",
-		"lint:prettier": "prettier --check .",
-		"lint": "yarn lint:eslint && yarn lint:prettier",
-		"lint:fix": "yarn lint:eslint --fix && yarn lint:prettier --write",
-		"license-validate": "sofie-licensecheck",
-		"unit": "vitest run",
-		"test": "yarn lint && yarn unit",
-		"validate:dependencies": "yarn npm audit --environment production && yarn license-validate",
-		"validate:dev-dependencies": "yarn npm audit --environment development",
-		"release": "sofie-version",
-		"prerelease": "sofie-version --prerelease"
-	},
-	"prettier": "@sofie-automation/code-standard-preset/.prettierrc.json",
-	"lint-staged": {
-		"*.{css,json,md,scss}": [
-			"prettier --check"
-		],
-		"*.{ts,tsx,js,jsx,mjs,cjs}": [
-			"eslint"
-		]
-	},
 	"peerDependencies": {
 		"react": ">=18",
 		"valtio": ">=2"
 	},
-	"engines": {
-		"node": ">= 22.12"
-	},
-	"packageManager": "yarn@4.12.0",
 	"dependencies": {
-		"@sofie-automation/live-status-gateway-api": "26.3.0-nightly-nightly-fix-property-access-error-during-rundown-deactivation-20260528-103047-58ef28f.0",
-		"@sofie-automation/openapi": "26.3.0-nightly-nightly-fix-property-access-error-during-rundown-deactivation-20260528-103047-58ef28f.0",
+		"@sofie-automation/live-status-gateway-api": "26.9.3",
+		"@sofie-automation/openapi": "26.9.3",
 		"eventemitter3": "^5.0.4",
-		"tslib": "^2.8.1",
+		"tslib": "^2.9.1",
 		"valtio": "^2.3.2"
 	},
 	"devDependencies": {
-		"@eslint/js": "^10.0.1",
-		"@sofie-automation/code-standard-preset": "^3.2.2",
-		"@types/node": "^26.1.1",
 		"@types/react": "^19",
-		"eslint": "^9",
-		"husky": "^9",
-		"lint-staged": "^15",
-		"prettier": "^3",
-		"react": "^19",
-		"typescript": "~5.7",
-		"vitest": "^4.1.10"
-	}
+		"react": "^19"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"packageManager": "yarn@4.18.1"
 }

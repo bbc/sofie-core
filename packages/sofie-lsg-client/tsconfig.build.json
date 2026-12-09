@@ -1,15 +1,17 @@
 {
 	"extends": "@sofie-automation/code-standard-preset/ts/tsconfig.lib",
 	"include": ["src/**/*.ts"],
-	"exclude": ["node_modules/**", "src/**/*spec.ts", "src/**/__tests__/*", "src/**/__mocks__/*"],
+	"exclude": ["node_modules/**", "**/*spec.ts", "**/__tests__/*", "**/__mocks__/*"],
 	"compilerOptions": {
+		"target": "es2024",
 		"outDir": "./dist",
-		"baseUrl": "./",
-		"lib": ["ES2022", "DOM"],
-		"paths": {
-			"*": ["./node_modules/*"],
-			"@sofie-automation/sofie-lsg-client": ["./src/index.ts"]
-		},
+		"rootDir": "./src",
+		"lib": ["ES2024", "DOM"],
+		"declaration": true,
+		"declarationMap": true,
+		"composite": true,
+		"module": "node20",
 		"types": ["node"]
-	}
+	},
+	"references": [{ "path": "../live-status-gateway-api/tsconfig.build.json" }]
 }

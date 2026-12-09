@@ -1,4 +1,4 @@
-import { PACKAGE_NAME } from './index.js'
+import { PACKAGE_NAME } from '../index.js'
 
 describe('index', () => {
 	it('exports the package name', () => {
