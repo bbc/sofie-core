@@ -42,7 +42,6 @@ export class Playlist extends Base implements IPlaylist {
 		this.additionalProperties = status.additionalProperties
 		this.name = status.name
 		this.activationStatus = status.activationStatus
-		this.client.segments.syncFromPlaylist(this)
 	}
 
 	// Command: Typed to the OpenAPI spec
@@ -70,7 +69,6 @@ export class Playlist extends Base implements IPlaylist {
 		this.name = status.name
 		this.activationStatus = status.activationStatus
 
-		this.client.segments.syncFromPlaylist(this)
 		this.emit('update', this)
 	}
 }

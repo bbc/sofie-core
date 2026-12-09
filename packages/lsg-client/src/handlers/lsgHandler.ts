@@ -50,9 +50,14 @@ export class LSGHandler {
 		private readonly connection: LiveStatusGatewayClient,
 		private readonly source: IGranularSource
 	) {
-		// Playlists and segments still come from the resolvedPlaylist topic, until their managers take entities.
+		// Playlists still come from the resolvedPlaylist topic, until their manager takes entities.
 		// Registering this listener subscribes to the topic, and keeps it subscribed for as long as the handler lives.
 		this.connection.on('resolvedPlaylist', (data) => this.client.playlists.update(data))
+
+		this.source.on(EntityType.SEGMENT, (event) => {
+			if (event.type === 'upsert') this.client.segments.update(event.entity)
+			else this.client.segments.remove(event.id)
+		})
 
 		this.source.on(EntityType.PART, (event) => {
 			if (event.type === 'upsert') this.client.parts.update(event.entity)
