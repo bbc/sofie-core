@@ -1,0 +1,33 @@
+import { ResolvedRundown } from '@sofie-automation/live-status-gateway-api/dist'
+import type { RundownEntity } from '#lsg-client/contracts/entities.js'
+import { Base } from './base.js'
+import { SofieClient } from '#lsg-client/client/index.js'
+
+export class Rundown extends Base<RundownEntity> {
+	public playlistId!: string
+	public externalId!: string
+	public name!: string
+	public rank!: number
+	public description?: string
+	public publicData?: ResolvedRundown['publicData']
+
+	constructor(client: SofieClient, data: RundownEntity) {
+		super(client)
+		this.id = data.id
+		this.playlistId = data.playlistId
+		this._applyData(data)
+	}
+
+	_patch(data: RundownEntity): void {
+		this._applyData(data)
+		this.emit('update', this)
+	}
+
+	private _applyData(data: RundownEntity): void {
+		this.externalId = data.externalId
+		this.name = data.name
+		this.rank = data.rank
+		this.description = data.description
+		this.publicData = data.publicData
+	}
+}

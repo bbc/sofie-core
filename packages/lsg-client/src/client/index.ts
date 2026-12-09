@@ -5,12 +5,14 @@ import { LiveStatusGatewayClient } from '#lsg-client/connection/lsgConnection.js
 import { LegacyLSGHandler } from '#lsg-client/handlers/legacyLsgHandler.js'
 import { LegacyMapper } from '#lsg-client/mappers/legacy/legacyMapper.js'
 import { PlaylistManager } from '#lsg-client/managers/playlistManager.js'
+import { RundownManager } from '#lsg-client/managers/rundownManager.js'
 import { SegmentManager } from '#lsg-client/managers/segmentManager.js'
 import { PartManager } from '#lsg-client/managers/partManager.js'
 import { SofieClientOptions } from '#lsg-client/handlers/types.js'
 
 export class SofieClient extends EventEmitter {
 	public readonly playlists: PlaylistManager
+	public readonly rundowns: RundownManager
 	public readonly segments: SegmentManager
 	public readonly parts: PartManager
 	public readonly rest: RestHandler
@@ -22,6 +24,7 @@ export class SofieClient extends EventEmitter {
 		super()
 		this.rest = new RestHandler(options.restAPI)
 		this.playlists = new PlaylistManager(this)
+		this.rundowns = new RundownManager(this)
 		this.segments = new SegmentManager(this)
 		this.parts = new PartManager(this)
 		this.connection = new LiveStatusGatewayClient(options.lsgAPI)

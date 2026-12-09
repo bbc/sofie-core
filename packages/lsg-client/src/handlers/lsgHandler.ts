@@ -54,6 +54,7 @@ export class LSGHandler {
 		// Registering this listener subscribes to the topic, and keeps it subscribed for as long as the handler lives.
 		this.connection.on('resolvedPlaylist', (data) => this.client.playlists.update(data))
 
+		this.source.on(EntityType.RUNDOWN, (event) => this.client.rundowns.apply(event))
 		this.source.on(EntityType.SEGMENT, (event) => this.client.segments.apply(event))
 		this.source.on(EntityType.PART, (event) => this.client.parts.apply(event))
 	}

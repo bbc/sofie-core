@@ -5,11 +5,13 @@ export { isLSGEvent } from './handlers/lsgHandler.js'
 export type { ConnectionOptions, SofieClientOptions } from './handlers/types.js'
 
 export { PlaylistManager } from './managers/playlistManager.js'
+export { RundownManager } from './managers/rundownManager.js'
 export { SegmentManager } from './managers/segmentManager.js'
 export { PartManager } from './managers/partManager.js'
 
 export { Playlist } from './structures/playlist.js'
 export type { IPlaylist } from './structures/playlist.js'
+export { Rundown } from './structures/rundown.js'
 export { Segment } from './structures/segment.js'
 export { Part } from './structures/part.js'
 
