@@ -1,6 +1,7 @@
 import type { ResolvedRundown } from '@sofie-automation/live-status-gateway-api/dist'
 import { EntityType, RundownEntity } from '#lsg-client/contracts/entities.js'
-import { Emit, EntityMapper } from '#lsg-client/mappers/legacy/entityMapper.js'
+import { EntityMapper } from '#lsg-client/mappers/legacy/entityMapper.js'
+import type { Snapshot } from '#lsg-client/mappers/legacy/snapshot.js'
 import { SegmentMapper } from './segment/segmentMapper.js'
 
 export class RundownMapper extends EntityMapper<
@@ -8,10 +9,10 @@ export class RundownMapper extends EntityMapper<
 	ResolvedRundown,
 	Pick<RundownEntity, 'playlistId'>
 > {
-	private readonly segments = new SegmentMapper(this.emit)
+	private readonly segments = new SegmentMapper()
 
-	constructor(emit: Emit) {
-		super(EntityType.RUNDOWN, emit)
+	constructor() {
+		super(EntityType.RUNDOWN)
 	}
 
 	protected toEntity(
@@ -21,7 +22,7 @@ export class RundownMapper extends EntityMapper<
 		return { ...rundown, ...parents }
 	}
 
-	protected override mapChildren(raw: ResolvedRundown, rundown: RundownEntity): void {
-		this.segments.mapAll(raw.segments, { playlistId: rundown.playlistId, rundownId: rundown.id })
+	protected override mapChildren(raw: ResolvedRundown, rundown: RundownEntity, snapshot: Snapshot): void {
+		this.segments.mapAll(raw.segments, { playlistId: rundown.playlistId, rundownId: rundown.id }, snapshot)
 	}
 }
