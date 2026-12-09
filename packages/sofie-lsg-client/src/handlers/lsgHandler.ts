@@ -1,5 +1,5 @@
 import { SofieClient } from '../client/index.js'
-import { LiveStatusGatewayClient, isLiveStatusEventName } from '../connection/lsgConnection.js'
+import { LiveStatusGatewayClient, Unsubscribe, isLiveStatusEventName } from '../connection/lsgConnection.js'
 import type { ConnectionOptions } from './types.js'
 
 // TODO: use the LSG types for this somehow. We possibly need to change the LSG types.
@@ -43,8 +43,8 @@ export class LSGHandler {
 	private readonly connection: LiveStatusGatewayClient
 	private intentionalDisconnect = false
 	private reconnectTimeout: ReturnType<typeof setTimeout> | null = null
-	/** Listeners that re-emit an LSG event on the SofieClient, one per event the client listens to. */
-	private readonly forwarders = new Map<LSGEvents, (data: unknown) => void>()
+	/** Unsubscribe functions of the listeners that re-emit an LSG event on the SofieClient, one per event the client listens to. */
+	private readonly forwarders = new Map<LSGEvents, Unsubscribe>()
 
 	constructor(
 		private readonly client: SofieClient,
@@ -97,18 +97,18 @@ export class LSGHandler {
 		// The per-entity topics are not served by the Live Status Gateway yet.
 		if (!isLiveStatusEventName(event)) return
 
-		const forward = (data: unknown) => this.client.emit(event, data)
-		this.forwarders.set(event, forward)
-		this.connection.on(event, forward)
+		this.forwarders.set(
+			event,
+			this.connection.listen(event, (data: unknown) => this.client.emit(event, data))
+		)
 	}
 
 	maybeUnsubscribe(event: LSGEvents): void {
-		const forward = this.forwarders.get(event)
-		if (!forward || !isLiveStatusEventName(event)) return
+		const unsubscribe = this.forwarders.get(event)
+		if (!unsubscribe) return
 
 		this.forwarders.delete(event)
-		// The connection unsubscribes from the topic once it has no listeners left.
-		this.connection.off(event, forward)
+		unsubscribe()
 	}
 
 	private scheduleReconnect(): void {

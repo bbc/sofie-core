@@ -67,6 +67,9 @@ export type ConnectionLifecycleHandlers = {
 
 export type LiveStatusClientHandlers = LiveStatusHandlers & ConnectionLifecycleHandlers
 
+/** Removes the listener it was returned for. Calling it more than once has no effect. */
+export type Unsubscribe = () => void
+
 export type AdLib = AdLibStatus | GlobalAdLibStatus
 
 export enum LSG_META_EVENTS {
@@ -344,6 +347,30 @@ export class LiveStatusGatewayClient extends EventEmitter<LiveStatusClientHandle
 		super.on(event, handler)
 
 		return this
+	}
+
+	/**
+	 * Like on(), but returns a function that removes this one registration again.
+	 * Registering the same handler twice gives two registrations, each removed by its own function.
+	 *
+	 * @param event The event to listen to
+	 * @param handler The handler function that receives event data
+	 * @returns A function that removes the listener, and unsubscribes via WebSocket if it was the last one
+	 */
+	public listen<K extends keyof LiveStatusClientHandlers>(
+		event: K,
+		handler: (...args: LiveStatusClientHandlers[K]) => void
+	): Unsubscribe {
+		// eventemitter3's off() removes every copy of a function, so each registration gets its own wrapper.
+		const wrapped = (...args: LiveStatusClientHandlers[K]) => handler(...args)
+		this.on(event, wrapped)
+
+		let active = true
+		return () => {
+			if (!active) return
+			active = false
+			this.off(event, wrapped)
+		}
 	}
 
 	/**

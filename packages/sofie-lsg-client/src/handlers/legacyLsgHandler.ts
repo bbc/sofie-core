@@ -1,37 +1,16 @@
 import { SofieClient } from '../client/index.js'
-import { LiveStatusGatewayClient, isLiveStatusEventName } from '../connection/lsgConnection.js'
+import { LiveStatusGatewayClient, LiveStatusHandlers, Unsubscribe } from '../connection/lsgConnection.js'
 
-// TODO: use the LSG types for this somehow. We possibly need to change the LSG types.
-export enum LEGACY_LSG_EVENTS {
-	PING = 'ping',
-	PONG = 'pong',
-	HEARTBEAT = 'heartbeat',
-	SUBSCRIBE = 'subscribe',
-	SUBSCRIPTION_STATUS = 'subscriptionStatus',
-	STUDIO = 'studio',
-	ACTIVE_PLAYLIST = 'activePlaylist',
-	RESOLVED_PLAYLIST = 'resolvedPlaylist',
-	ACTIVE_PIECES = 'activePieces',
-	SEGMENTS = 'segments',
-	AD_LIBS = 'adLibs',
-	NOTIFICATIONS = 'notifications',
-	BUCKETS = 'buckets',
-	RESERVED_PACKAGES = 'packages',
-}
+/** A message the current LSG protocol can send, named as in the LSG schema. */
+export type LegacyLsgTopic = keyof LiveStatusHandlers
+export type LegacyLsgListener<K extends LegacyLsgTopic> = (...args: LiveStatusHandlers[K]) => void
 
 export interface ILegacyLsgSubscribable {
-	onPong: () => void
-	onHeartbeat: () => void
-	onSubscriptionStatus: () => void
-	onStudio: () => void
-	onActivePlaylist: () => void
-	onResolvedPlaylist: () => void
-	onActivePieces: () => void
-	onSegments: () => void
-	onAdLibs: () => void
-	onNotifications: () => void
-	onBuckets: () => void
-	onPackages: () => void
+	/**
+	 * The first listener on a topic subscribes to it, and removing the last one unsubscribes.
+	 * pong, heartbeat and subscriptionStatus are always sent by the LSG, so listening to them sends nothing.
+	 */
+	on<K extends LegacyLsgTopic>(topic: K, listener: LegacyLsgListener<K>): Unsubscribe
 }
 
 export interface ILegacyLsgActionable {
@@ -39,41 +18,38 @@ export interface ILegacyLsgActionable {
 	subscribe: () => void
 }
 
-// eslint-disable-next-line @sofie-automation/require-typed-object-values-and-entries
-const LSG_EVENT_VALUES = new Set<string>(Object.values(LEGACY_LSG_EVENTS))
-
-export function isLegacyLSGEvent(event: string): event is LEGACY_LSG_EVENTS {
-	return LSG_EVENT_VALUES.has(event)
-}
-
 // Subscribes to the topics of the current (monolithic) LSG protocol through the shared connection.
 // The socket, the subscriptions on the wire and the message parsing are owned by the LiveStatusGatewayClient.
-export class LegacyLSGHandler {
-	/** Listeners that re-emit an LSG event on the SofieClient, one per event the client listens to. */
-	private readonly forwarders = new Map<LEGACY_LSG_EVENTS, (data: unknown) => void>()
+export class LegacyLSGHandler implements ILegacyLsgSubscribable {
+	/** Unsubscribe functions of the listeners that re-emit an LSG event on the SofieClient, one per event the client listens to. */
+	private readonly forwarders = new Map<LegacyLsgTopic, Unsubscribe>()
 
 	constructor(
 		private readonly client: SofieClient,
 		private readonly connection: LiveStatusGatewayClient
 	) {
-		// Registering this listener subscribes to the topic, and keeps it subscribed for as long as the handler lives.
-		this.connection.on('resolvedPlaylist', (data) => this.client.playlists.update(data))
+		// Kept subscribed for as long as the handler lives.
+		this.on('resolvedPlaylist', (data) => this.client.playlists.update(data))
 	}
 
-	ensureSubscribed(event: LEGACY_LSG_EVENTS): void {
-		if (this.forwarders.has(event) || !isLiveStatusEventName(event)) return
-
-		const forward = (data: unknown) => this.client.emit(event, data)
-		this.forwarders.set(event, forward)
-		this.connection.on(event, forward)
+	on<K extends LegacyLsgTopic>(topic: K, listener: LegacyLsgListener<K>): Unsubscribe {
+		return this.connection.listen(topic, listener)
 	}
 
-	maybeUnsubscribe(event: LEGACY_LSG_EVENTS): void {
-		const forward = this.forwarders.get(event)
-		if (!forward || !isLiveStatusEventName(event)) return
+	ensureSubscribed(topic: LegacyLsgTopic): void {
+		if (this.forwarders.has(topic)) return
 
-		this.forwarders.delete(event)
-		// The connection unsubscribes from the topic once it has no listeners left.
-		this.connection.off(event, forward)
+		this.forwarders.set(
+			topic,
+			this.on(topic, (data: unknown) => this.client.emit(topic, data))
+		)
+	}
+
+	maybeUnsubscribe(topic: LegacyLsgTopic): void {
+		const unsubscribe = this.forwarders.get(topic)
+		if (!unsubscribe) return
+
+		this.forwarders.delete(topic)
+		unsubscribe()
 	}
 }
