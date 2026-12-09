@@ -39,8 +39,6 @@ export function isLSGEvent(event: string): event is LSGEvents {
 // The socket itself, the topic subscriptions and the message parsing are owned by the LiveStatusGatewayClient.
 // This class decides when to reconnect and feeds the registry managers.
 export class LSGHandler {
-	private intentionalDisconnect = false
-	private reconnectTimeout: ReturnType<typeof setTimeout> | null = null
 	/** Unsubscribe functions of the listeners that re-emit an LSG event on the SofieClient, one per event the client listens to. */
 	private readonly forwarders = new Map<LSGEvents, Unsubscribe>()
 
@@ -49,10 +47,7 @@ export class LSGHandler {
 		private readonly connection: LiveStatusGatewayClient
 	) {
 		this.connection.on('connected', () => this.client.emit('connected'))
-		this.connection.on('disconnected', () => {
-			this.client.emit('disconnected')
-			this.scheduleReconnect()
-		})
+		this.connection.on('disconnected', () => this.client.emit('disconnected'))
 
 		// Registering this listener subscribes to the topic, and keeps it subscribed for as long as the handler lives.
 		this.connection.on('resolvedPlaylist', (data) => this.client.playlists.update(data))
@@ -69,21 +64,12 @@ export class LSGHandler {
 	}
 
 	connect(): void {
-		if (this.intentionalDisconnect) return
-
 		console.log(`[LSG] Connecting to the Live Status Gateway`)
-		this.connection.connect().catch((e) => {
-			console.error('[LSG] Connection attempt failed', e)
-			this.scheduleReconnect()
-		})
+		// The connection retries by itself after a failed attempt.
+		this.connection.connect().catch((e) => console.error('[LSG] Connection attempt failed', e))
 	}
 
 	disconnect(): void {
-		this.intentionalDisconnect = true
-		if (this.reconnectTimeout) {
-			clearTimeout(this.reconnectTimeout)
-			this.reconnectTimeout = null
-		}
 		this.connection.disconnect()
 	}
 
@@ -105,14 +91,5 @@ export class LSGHandler {
 
 		this.forwarders.delete(event)
 		unsubscribe()
-	}
-
-	private scheduleReconnect(): void {
-		if (this.intentionalDisconnect || this.reconnectTimeout) return
-
-		this.reconnectTimeout = setTimeout(() => {
-			this.reconnectTimeout = null
-			this.connect()
-		}, 3000)
 	}
 }

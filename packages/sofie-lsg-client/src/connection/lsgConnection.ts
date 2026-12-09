@@ -18,12 +18,13 @@ import {
 	SubscriptionStatusSuccess,
 } from '@sofie-automation/live-status-gateway-api'
 import EventEmitter from 'eventemitter3'
-import { ConnectionOptions } from '../handlers/types.js'
+import { ConnectionOptions, LsgConnectionOptions } from '../handlers/types.js'
 
-const defaultConfig: Required<ConnectionOptions> = {
+const defaultConfig: Required<LsgConnectionOptions> = {
 	host: 'localhost',
 	port: 8080,
 	useSSL: false,
+	reconnectDelayMs: 3000,
 }
 
 type TopicNamesProp = SubscriptionName | SubscriptionName[]
@@ -110,8 +111,12 @@ export function isLiveStatusEventName(eventName: string): eventName is keyof Liv
 
 export class LiveStatusGatewayClient extends EventEmitter<LiveStatusClientHandlers> {
 	private config: ConnectionOptions
+	private readonly reconnectDelayMs: number | false
 
 	private connection: WebSocket | undefined
+	/** Cleared by disconnect(), so a manual disconnect is not undone by a reconnect. */
+	private shouldReconnect = false
+	private reconnectTimeout: ReturnType<typeof setTimeout> | undefined
 	private connected: boolean = false
 	private _lastHeartBeat: Date | undefined
 
@@ -119,7 +124,7 @@ export class LiveStatusGatewayClient extends EventEmitter<LiveStatusClientHandle
 
 	private reqid: number
 
-	constructor(config?: Partial<ConnectionOptions>) {
+	constructor(config?: Partial<LsgConnectionOptions>) {
 		super()
 
 		this.config = {
@@ -127,6 +132,7 @@ export class LiveStatusGatewayClient extends EventEmitter<LiveStatusClientHandle
 			port: config?.port ?? defaultConfig.port,
 			useSSL: config?.useSSL ?? defaultConfig.useSSL,
 		}
+		this.reconnectDelayMs = config?.reconnectDelayMs ?? defaultConfig.reconnectDelayMs
 
 		this.reqid = 0
 	}
@@ -176,9 +182,17 @@ export class LiveStatusGatewayClient extends EventEmitter<LiveStatusClientHandle
 		}
 	}
 
+	/**
+	 * Opens the connection.
+	 * The returned promise rejects if this attempt fails, but unless reconnectDelayMs is false,
+	 * the connection keeps retrying until it is connected or disconnect() is called.
+	 */
 	public async connect(): Promise<void> {
 		if (this.connected) return Promise.reject(new Error('Already Connected to the Live Status Gateway'))
 		else if (this.connection) this.connection.close()
+
+		this.shouldReconnect = true
+		this.clearReconnectTimeout()
 
 		const protocol = this.config.useSSL ? 'wss' : 'ws'
 		const connection = new WebSocket(`${protocol}://${this.config.host}:${this.config.port}`)
@@ -195,7 +209,10 @@ export class LiveStatusGatewayClient extends EventEmitter<LiveStatusClientHandle
 			})
 
 			connection.addEventListener('close', () => {
-				if (isCurrent()) this.handleClose()
+				if (isCurrent()) {
+					this.handleClose()
+					this.scheduleReconnect()
+				}
 				// No-op if the connection was opened before.
 				reject(new Error(`Failed to connect to Live Status Gateway`))
 			})
@@ -250,12 +267,32 @@ export class LiveStatusGatewayClient extends EventEmitter<LiveStatusClientHandle
 	 * re-subscribe if connect() is called again.
 	 */
 	public disconnect(): void {
+		this.shouldReconnect = false
+		this.clearReconnectTimeout()
+
 		if (this.connection) {
 			// 1. Close the socket
 			this.connection.close()
 			// 2. Perform immediate cleanup
 			this.handleClose()
 		}
+	}
+
+	private scheduleReconnect() {
+		if (!this.shouldReconnect || this.reconnectDelayMs === false || this.reconnectTimeout) return
+
+		console.log(`LiveStatusEventClient: Reconnecting in ${this.reconnectDelayMs}ms`)
+		this.reconnectTimeout = setTimeout(() => {
+			this.reconnectTimeout = undefined
+			// A failed attempt schedules the next one from its close event.
+			this.connect().catch(() => undefined)
+		}, this.reconnectDelayMs)
+	}
+
+	private clearReconnectTimeout() {
+		if (!this.reconnectTimeout) return
+		clearTimeout(this.reconnectTimeout)
+		this.reconnectTimeout = undefined
 	}
 
 	private handleClose() {
