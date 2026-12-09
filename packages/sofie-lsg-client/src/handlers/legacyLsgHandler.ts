@@ -15,6 +15,7 @@ export enum LEGACY_LSG_EVENTS {
 	ACTIVE_PIECES = 'activePieces',
 	SEGMENTS = 'segments',
 	AD_LIBS = 'adLibs',
+	NOTIFICATIONS = 'notifications',
 	BUCKETS = 'buckets',
 	RESERVED_PACKAGES = 'packages',
 }
@@ -29,6 +30,7 @@ export interface ILegacyLsgSubscribable {
 	onActivePieces: () => void
 	onSegments: () => void
 	onAdLibs: () => void
+	onNotifications: () => void
 	onBuckets: () => void
 	onPackages: () => void
 }
