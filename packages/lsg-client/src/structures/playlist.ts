@@ -6,6 +6,7 @@ import type { Part } from './part.js'
 import type { Rundown } from './rundown.js'
 import type { Segment } from './segment.js'
 import type { SourceLayer } from './sourceLayer.js'
+import type { TTimer } from './tTimer.js'
 import { SofieClient } from '#lsg-client/client/index.js'
 
 export type IPlaylist = PlaylistEntity
@@ -65,6 +66,11 @@ export class Playlist extends Base implements IPlaylist {
 	/** The output layers of this playlist's show style. */
 	get outputLayers(): OutputLayer[] {
 		return this.client.outputLayers.childrenOf(this.id)
+	}
+
+	/** The t-timers of this playlist, sorted by index. */
+	get tTimers(): TTimer[] {
+		return this.client.tTimers.childrenOf(this.id)
 	}
 
 	// TODO: currentPart and nextPart search every part of the playlist.
