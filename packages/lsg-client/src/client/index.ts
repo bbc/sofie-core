@@ -94,12 +94,14 @@ export class SofieClient extends EventEmitter {
 	 * Calls the listener whenever the selected value changes: the Node counterpart of useSofie.
 	 * Only the fields the selector reads are watched, and values are compared one level deep, as in useSofie.
 	 * The listener isn't called for the first value: read it from the selector yourself if you need it.
+	 * It is called once per tick, after every change in that tick, so it never sees a state halfway through a change.
 	 */
 	watch<T>(selector: (client: SofieClient) => T, listener: (value: T, previous: T) => void): Unsubscribe {
 		return reaction(
 			() => selector(this),
 			(value, previous) => listener(value, previous),
-			{ equals: compareShallow }
+			// Runs once all events of the current tick are in, so a take is one change, never "nothing live" in between.
+			{ equals: compareShallow, scheduler: (run) => queueMicrotask(run) }
 		)
 	}
 
