@@ -21,6 +21,7 @@ export class Segment extends Base<SegmentEntity> {
 		super(client)
 		this.id = data.id
 		this._applyData(data)
+		this.observeFields()
 	}
 
 	/** The rundown this segment belongs to, or undefined while it isn't known (yet). */

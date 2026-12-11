@@ -27,6 +27,7 @@ export class Part extends Base<PartEntity> {
 		super(client)
 		this.id = data.id
 		this._applyData(data)
+		this.observeFields()
 	}
 
 	/** The segment this part belongs to, or undefined while it isn't known (yet). */

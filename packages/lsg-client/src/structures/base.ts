@@ -1,5 +1,5 @@
-import { proxy } from 'valtio/vanilla'
 import EventEmitter from 'eventemitter3'
+import { AnnotationsMap, makeObservable, observableRef } from 'mobx'
 
 export abstract class Base<T = any> extends EventEmitter {
 	public id!: string
@@ -10,9 +10,21 @@ export abstract class Base<T = any> extends EventEmitter {
 	constructor(client: any) {
 		super()
 		this.client = client
-		// We return a proxy of the instance so that property
-		// access is tracked by Valtio automatically.
-		return proxy(this)
+	}
+
+	/**
+	 * Makes the structure's data fields observable, so reads of them can be tracked.
+	 * Called at the end of every subclass constructor: class fields only exist once the subclass constructor runs.
+	 * Each field is observed by reference, because _patch replaces values instead of changing them in place.
+	 */
+	protected observeFields(): void {
+		const annotations: Record<string, typeof observableRef> = {}
+		for (const key of Object.keys(this)) {
+			// The client and eventemitter3's internals (_events, _eventsCount) aren't data.
+			if (key === 'client' || key.startsWith('_')) continue
+			annotations[key] = observableRef
+		}
+		makeObservable(this, annotations as AnnotationsMap<this, never>)
 	}
 
 	/**

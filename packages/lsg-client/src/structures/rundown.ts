@@ -18,6 +18,7 @@ export class Rundown extends Base<RundownEntity> {
 		super(client)
 		this.id = data.id
 		this._applyData(data)
+		this.observeFields()
 	}
 
 	/** The playlist this rundown belongs to, or undefined while it isn't known (yet). */

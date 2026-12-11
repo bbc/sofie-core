@@ -39,6 +39,7 @@ export class Playlist extends Base implements IPlaylist {
 		this.additionalProperties = status.additionalProperties
 		this.name = status.name
 		this.activationStatus = status.activationStatus
+		this.observeFields()
 	}
 
 	/** The rundowns in this playlist, sorted by rank. */

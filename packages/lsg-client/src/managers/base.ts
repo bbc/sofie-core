@@ -1,4 +1,4 @@
-import { proxy } from 'valtio/vanilla'
+import { action, makeObservable, observable } from 'mobx'
 import { SofieClient } from '#lsg-client/client/index.js'
 import { Base } from '#lsg-client/structures/base.js'
 import type { Remove } from '#lsg-client/contracts/granularSource.js'
@@ -12,7 +12,7 @@ type LinkedManager = BaseManager<Base<any>, any>
 // A cached entity that moves to a parent that isn't cached is held back together with its descendants, so none of their data is lost.
 
 export abstract class BaseManager<T extends Base<TData>, TData extends { id: string }> {
-	public readonly cache = new Map<string, T>()
+	public readonly cache: Map<string, T> = observable.map<string, T>({}, { deep: false })
 	public revision = 0
 
 	/** The manager of the level above, and where the parent id is in an entity. Unset for the top level. */
@@ -20,7 +20,7 @@ export abstract class BaseManager<T extends Base<TData>, TData extends { id: str
 	/** The managers of the level below. */
 	private readonly children: LinkedManager[] = []
 	/** The last data of every cached entity, so it can be held back again if its parent goes missing. */
-	private readonly entities = new Map<string, TData>()
+	private readonly entities: Map<string, TData> = observable.map<string, TData>({}, { deep: false })
 	/** Entities held back until their parent is cached, by parent id. */
 	private readonly pending = new Map<string, Map<string, TData>>()
 
@@ -28,7 +28,8 @@ export abstract class BaseManager<T extends Base<TData>, TData extends { id: str
 		protected readonly client: SofieClient,
 		private readonly StructureCtor: new (client: SofieClient, data: TData, ...args: any[]) => T
 	) {
-		return proxy(this)
+		// The changes come from the managers' own methods, so mark those as actions.
+		makeObservable(this, { apply: action, update: action, remove: action })
 	}
 
 	public update(data: TData, ...extraArgs: any[]): T {

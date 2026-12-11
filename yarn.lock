@@ -6797,12 +6797,11 @@ __metadata:
     "@sofie-automation/openapi": "npm:26.9.3"
     "@types/react": "npm:^19"
     eventemitter3: "npm:^5.0.4"
+    mobx: "npm:^7.1.8"
     react: "npm:^19"
     tslib: "npm:^2.9.1"
-    valtio: "npm:^2.3.2"
   peerDependencies:
     react: ">=18"
-    valtio: ">=2"
   languageName: unknown
   linkType: soft
 
@@ -20647,6 +20646,13 @@ asn1@evs-broadcast/node-asn1:
   languageName: node
   linkType: hard
 
+"mobx@npm:^7.1.8":
+  version: 7.1.8
+  resolution: "mobx@npm:7.1.8"
+  checksum: 10/ed783de58984cbd2fad16d3d4024c360bd054c0c311a17fa4d56767b025e6e326dcf68a50e45b2e4df9b24cfc232a0bfcca520bd962012f24b52b70ae2bc3553
+  languageName: node
+  linkType: hard
+
 "module-details-from-path@npm:^1.0.3":
   version: 1.0.3
   resolution: "module-details-from-path@npm:1.0.3"
@@ -23811,13 +23817,6 @@ asn1@evs-broadcast/node-asn1:
     proxy-from-env: "npm:^1.1.0"
     socks-proxy-agent: "npm:^8.0.5"
   checksum: 10/56d5a494d96dafad94868870af776939e7b9aaca172465a5c251d2523496a8353b029c32d2a72a012bd62622cdc9a43ba3df59b5738ab7b740bc6b362e9f9477
-  languageName: node
-  linkType: hard
-
-"proxy-compare@npm:^3.0.1":
-  version: 3.0.1
-  resolution: "proxy-compare@npm:3.0.1"
-  checksum: 10/fa9ae15adc53577054405254da64cecb2b76ab30024c424f14e4556a165f6693773ee2eb73667e6d4be11244fa0581c235720165cc32e7ff77ed7156c4f88379
   languageName: node
   linkType: hard
 
@@ -28496,23 +28495,6 @@ asn1@evs-broadcast/node-asn1:
   version: 7.0.2
   resolution: "validate-npm-package-name@npm:7.0.2"
   checksum: 10/2a9bdc6fd5e4284c8e02279446bfd3c38c0c01222555fd3b00b4765d9d47b217d4a200910be71b80b958f6baf40d2d32e812a8632633a2ce376a9b3b74811072
-  languageName: node
-  linkType: hard
-
-"valtio@npm:^2.3.2":
-  version: 2.3.2
-  resolution: "valtio@npm:2.3.2"
-  dependencies:
-    proxy-compare: "npm:^3.0.1"
-  peerDependencies:
-    "@types/react": ">=18.0.0"
-    react: ">=18.0.0"
-  peerDependenciesMeta:
-    "@types/react":
-      optional: true
-    react:
-      optional: true
-  checksum: 10/4ef90500eb85c7f877451eaae2a89bfa473222cbbd8dbd7c81c89335e8c30a263ce83ac6f9caba5fbf91d17bc660c30899a04bd479282c1230b68786b1e475a7
   languageName: node
   linkType: hard
 
