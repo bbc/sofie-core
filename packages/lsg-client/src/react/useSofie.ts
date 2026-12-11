@@ -1,10 +1,11 @@
-import { useCallback, useRef, useState, useSyncExternalStore } from 'react'
+import { useState, useSyncExternalStore } from 'react'
+import { Reaction, compareShallow } from 'mobx'
 import type { SofieClient } from '#lsg-client/client/index.js'
 import { useSofieClient } from '#lsg-client/react/sofieProvider.js'
 
 /**
  * Selects a value from the client of the nearest SofieProvider, and re-renders only when that value changes.
- * The selector runs again after every tick in which anything in the registry changed.
+ * Only the fields the selector reads are watched, so a change anywhere else doesn't run it again.
  * Arrays and plain objects are compared one level deep, so a selector can return a list of structures or the fields a component shows.
  *
  * Structures keep their identity when their fields change.
@@ -12,45 +13,46 @@ import { useSofieClient } from '#lsg-client/react/sofieProvider.js'
  */
 export function useSofie<T>(selector: (client: SofieClient) => T): T {
 	const client = useSofieClient()
-	const selectorRef = useRef(selector)
-	selectorRef.current = selector
 	const [selection] = useState(() => new Selection<T>())
+	selection.select = () => selector(client)
 
-	const subscribe = useCallback((onChange: () => void) => client.onChange(onChange), [client])
-	const getSnapshot = (): T => selection.keep(selectorRef.current(client))
-
-	return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
+	return useSyncExternalStore(selection.subscribe, selection.read, selection.read)
 }
 
-/** The last value a selector returned. */
+/** One component's selection: the reads it watches and the last value it returned. */
 class Selection<T> {
+	/** The selector of the latest render, so a changed selector (e.g. a new id) is watched from then on. */
+	public select: () => T = () => {
+		throw new Error('Selection read before its first render')
+	}
+
+	/** Watches the reads of the last selector run, while React is subscribed. */
+	private reaction: Reaction | undefined
 	private current: { value: T } | undefined
 
-	/** Returns the previous value while the next one equals it, so React sees the same reference and doesn't re-render. */
-	keep(next: T): T {
-		if (this.current && this.equals(this.current.value, next)) return this.current.value
-
-		this.current = { value: next }
-		return next
+	/** Starts watching. Called by React once the component is mounted. */
+	public subscribe = (onChange: () => void): (() => void) => {
+		this.reaction = new Reaction('useSofie', onChange)
+		// Watch what the selector reads right away, in case something changed between render and mount.
+		this.read()
+		return () => {
+			this.reaction?.dispose()
+			this.reaction = undefined
+		}
 	}
 
-	/** Same value, or arrays with the same items in the same order, or plain objects with the same keys and values. */
-	private equals(a: unknown, b: unknown): boolean {
-		if (Object.is(a, b)) return true
+	/**
+	 * Runs the selector, watching its reads while subscribed.
+	 * Returns the previous value while the next one equals it, so React sees the same reference and doesn't re-render.
+	 */
+	public read = (): T => {
+		// track() runs its function synchronously, so the value is set before it is read.
+		const run = {} as { value: T }
+		if (this.reaction) this.reaction.track(() => (run.value = this.select()))
+		else run.value = this.select()
 
-		if (Array.isArray(a) && Array.isArray(b)) {
-			return a.length === b.length && a.every((item, index) => Object.is(item, b[index]))
-		}
-
-		if (this.isPlainObject(a) && this.isPlainObject(b)) {
-			const keys = Object.keys(a)
-			return keys.length === Object.keys(b).length && keys.every((key) => Object.is(a[key], b[key]))
-		}
-
-		return false
-	}
-
-	private isPlainObject(value: unknown): value is Record<string, unknown> {
-		return typeof value === 'object' && value !== null && Object.getPrototypeOf(value) === Object.prototype
+		if (this.current && compareShallow(this.current.value, run.value)) return this.current.value
+		this.current = { value: run.value }
+		return run.value
 	}
 }

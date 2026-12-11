@@ -13,7 +13,6 @@ type LinkedManager = BaseManager<Base<any>, any>
 
 export abstract class BaseManager<T extends Base<TData>, TData extends { id: string }> {
 	public readonly cache: Map<string, T> = observable.map<string, T>({}, { deep: false })
-	public revision = 0
 
 	/** The manager of the level above, and where the parent id is in an entity. Unset for the top level. */
 	private parent: { manager: LinkedManager; idKey: string } | undefined
@@ -37,13 +36,11 @@ export abstract class BaseManager<T extends Base<TData>, TData extends { id: str
 
 		if (existing) {
 			existing._patch(data)
-			this.changed()
 			return existing
 		}
 
 		const newInstance = new this.StructureCtor(this.client, data, ...extraArgs)
 		this.cache.set(data.id, newInstance)
-		this.changed()
 
 		return newInstance
 	}
@@ -59,9 +56,7 @@ export abstract class BaseManager<T extends Base<TData>, TData extends { id: str
 	}
 
 	public remove(id: string): boolean {
-		const removed = this.cache.delete(id)
-		if (removed) this.changed()
-		return removed
+		return this.cache.delete(id)
 	}
 
 	public all(): T[] {
@@ -79,12 +74,6 @@ export abstract class BaseManager<T extends Base<TData>, TData extends { id: str
 			}
 		}
 		return children.sort((a, b) => a.rank - b.rank).map((child) => child.structure)
-	}
-
-	/** Marks a change in this level, and in the client as a whole. */
-	private changed(): void {
-		this.revision++
-		this.client.notifyChange()
 	}
 
 	/** Links this manager below another one. Called by the subclass constructor. */
