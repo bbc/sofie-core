@@ -1,4 +1,5 @@
 import type {
+	AbSessionAssignment,
 	ActivePlaylistTimingMode,
 	BucketStatus,
 	GlobalAdLibStatus,
@@ -39,6 +40,7 @@ export enum EntityType {
 	PACKAGE = 'package',
 	BUCKET = 'bucket',
 	NOTIFICATION = 'notification',
+	AB_SESSION = 'abSession',
 }
 
 /**
@@ -113,7 +115,7 @@ export type PartEntity = Omit<ResolvedPart, 'pieces' | 'timing'> & {
 
 /**
  * From the resolvedPlaylist topic; the activePieces topic adds to it.
- * Its AB session assignments stay inside it: they have no id of their own.
+ * Its AB session assignments stay on it too, so a piece knows its sessions without a lookup.
  */
 export type PieceEntity = ResolvedPiece & {
 	partId: string
@@ -169,6 +171,17 @@ export type PackageEntity = PackageInfoStatus & {
 // From the buckets topic.
 export type BucketEntity = Omit<BucketStatus, 'adLibs'>
 
+// From the activePieces topic.
+/**
+ * An AB playback session of the active playlist, with the player it got.
+ * Only sessions of pieces on air are known: the LSG doesn't send lookahead sessions, pools or free players yet.
+ * A session has no id of its own, and its name is only unique within its pool, so its id is made from both.
+ */
+export type AbSessionEntity = AbSessionAssignment & {
+	id: string
+	playlistId: string
+}
+
 // From the notifications topic.
 export type NotificationEntity = NotificationObj & {
 	id: string
@@ -188,4 +201,5 @@ export interface Entities {
 	[EntityType.PACKAGE]: PackageEntity
 	[EntityType.BUCKET]: BucketEntity
 	[EntityType.NOTIFICATION]: NotificationEntity
+	[EntityType.AB_SESSION]: AbSessionEntity
 }

@@ -21,6 +21,7 @@ export interface GranularEvents {
 	[EntityType.PACKAGE]: [Upsert<EntityType.PACKAGE> | Remove<{ playlistId: string }>]
 	[EntityType.BUCKET]: [Upsert<EntityType.BUCKET> | Remove]
 	[EntityType.NOTIFICATION]: [Upsert<EntityType.NOTIFICATION> | Remove]
+	[EntityType.AB_SESSION]: [Upsert<EntityType.AB_SESSION> | Remove<{ playlistId: string }>]
 }
 
 /**
