@@ -1,4 +1,4 @@
-import { action, makeObservable, observable } from 'mobx'
+import { action, compareStructural, makeObservable, observable } from 'mobx'
 import { SofieClient } from '#lsg-client/client/index.js'
 import { Base } from '#lsg-client/structures/base.js'
 import type { Remove } from '#lsg-client/contracts/granularSource.js'
@@ -83,6 +83,10 @@ export abstract class BaseManager<T extends Base<TData>, TData extends { id: str
 	}
 
 	private upsert(entity: TData): void {
+		// An upsert that changes nothing is skipped, so structures and reactions only hear about real changes.
+		// Sources may re-send unchanged entities: the legacy mapper does for every entity it merges from more than one topic.
+		if (this.cache.has(entity.id) && compareStructural(this.entities.get(entity.id), entity)) return
+
 		this.forgetPending(entity.id)
 
 		if (this.parent) {
