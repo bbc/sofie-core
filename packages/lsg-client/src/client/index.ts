@@ -1,4 +1,5 @@
 import EventEmitter from 'eventemitter3'
+import { compareShallow, reaction } from 'mobx'
 import { LSGHandler, isLSGEvent, LSGEvents } from '#lsg-client/handlers/lsgHandler.js'
 import { RestHandler } from '#lsg-client/handlers/restHandler.js'
 import { LiveStatusGatewayClient } from '#lsg-client/connection/lsgConnection.js'
@@ -9,6 +10,7 @@ import { RundownManager } from '#lsg-client/managers/rundownManager.js'
 import { SegmentManager } from '#lsg-client/managers/segmentManager.js'
 import { PartManager } from '#lsg-client/managers/partManager.js'
 import { SofieClientOptions } from '#lsg-client/handlers/types.js'
+import type { Unsubscribe } from '#lsg-client/contracts/eventSource.js'
 
 export class SofieClient extends EventEmitter {
 	public readonly playlists: PlaylistManager
@@ -59,6 +61,19 @@ export class SofieClient extends EventEmitter {
 			this.ws.maybeUnsubscribe(event)
 		}
 		return this
+	}
+
+	/**
+	 * Calls the listener whenever the selected value changes: the Node counterpart of useSofie.
+	 * Only the fields the selector reads are watched, and values are compared one level deep, as in useSofie.
+	 * The listener isn't called for the first value: read it from the selector yourself if you need it.
+	 */
+	watch<T>(selector: (client: SofieClient) => T, listener: (value: T, previous: T) => void): Unsubscribe {
+		return reaction(
+			() => selector(this),
+			(value, previous) => listener(value, previous),
+			{ equals: compareShallow }
+		)
 	}
 
 	/** Disconnects from the Live Status Gateway and stops reconnecting, until connect() is called again. */
