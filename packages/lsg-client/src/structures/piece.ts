@@ -2,6 +2,7 @@ import { ResolvedPiece } from '@sofie-automation/live-status-gateway-api/dist'
 import type { PieceEntity } from '#lsg-client/contracts/entities.js'
 import { Base } from './base.js'
 import type { OutputLayer } from './outputLayer.js'
+import type { Package } from './package.js'
 import type { Part } from './part.js'
 import type { Playlist } from './playlist.js'
 import type { Rundown } from './rundown.js'
@@ -51,6 +52,11 @@ export class Piece extends Base<PieceEntity> {
 	/** The playlist this piece belongs to, or undefined while it isn't known (yet). */
 	get playlist(): Playlist | undefined {
 		return this.part?.playlist
+	}
+
+	/** The status of the media packages this piece uses. */
+	get packages(): Package[] {
+		return this.client.packages.all().filter((pkg) => pkg.pieceOrAdLibId === this.id)
 	}
 
 	/** The source layer this piece plays on, or undefined while it isn't known (yet). */

@@ -60,6 +60,8 @@ export class LSGHandler {
 		this.source.on(EntityType.OUTPUT_LAYER, (event) => this.client.outputLayers.apply(event))
 		this.source.on(EntityType.T_TIMER, (event) => this.client.tTimers.apply(event))
 		this.source.on(EntityType.AD_LIB, (event) => this.client.adLibs.apply(event))
+		this.source.on(EntityType.PACKAGE, (event) => this.client.packages.apply(event))
+		this.source.on(EntityType.NOTIFICATION, (event) => this.client.notifications.apply(event))
 	}
 
 	ensureSubscribed(event: LSGEvents): void {

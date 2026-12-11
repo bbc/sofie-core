@@ -16,6 +16,8 @@ import { SourceLayerManager } from '#lsg-client/managers/sourceLayerManager.js'
 import { OutputLayerManager } from '#lsg-client/managers/outputLayerManager.js'
 import { TTimerManager } from '#lsg-client/managers/tTimerManager.js'
 import { AdLibManager } from '#lsg-client/managers/adLibManager.js'
+import { PackageManager } from '#lsg-client/managers/packageManager.js'
+import { NotificationManager } from '#lsg-client/managers/notificationManager.js'
 import { SofieClientOptions } from '#lsg-client/handlers/types.js'
 import type { Unsubscribe } from '#lsg-client/contracts/eventSource.js'
 
@@ -31,6 +33,8 @@ export class SofieClient extends EventEmitter {
 	public readonly outputLayers: OutputLayerManager
 	public readonly tTimers: TTimerManager
 	public readonly adLibs: AdLibManager
+	public readonly packages: PackageManager
+	public readonly notifications: NotificationManager
 	public readonly rest: RestHandler
 	/** The single connection to the Live Status Gateway, shared by the LSG handlers. */
 	private readonly connection: LiveStatusGatewayClient
@@ -50,6 +54,8 @@ export class SofieClient extends EventEmitter {
 		this.outputLayers = new OutputLayerManager(this)
 		this.tTimers = new TTimerManager(this)
 		this.adLibs = new AdLibManager(this)
+		this.packages = new PackageManager(this)
+		this.notifications = new NotificationManager(this)
 		this.connection = new LiveStatusGatewayClient(options.lsgAPI)
 		this.connection.on('connected', () => this.emit('connected'))
 		this.connection.on('disconnected', () => this.emit('disconnected'))

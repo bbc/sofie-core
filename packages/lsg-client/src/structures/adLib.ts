@@ -1,6 +1,7 @@
 import { AdLibEntity, AdLibParent, EntityType } from '#lsg-client/contracts/entities.js'
 import { Base } from './base.js'
 import type { Bucket } from './bucket.js'
+import type { Package } from './package.js'
 import type { Part } from './part.js'
 import type { Playlist } from './playlist.js'
 import { SofieClient } from '#lsg-client/client/index.js'
@@ -40,6 +41,11 @@ export class AdLib extends Base<AdLibEntity> {
 				return this.client.playlists.get(this.parentRef.id)
 		}
 		return this.client.buckets.get(this.parentRef.id)
+	}
+
+	/** The status of the media packages this adLib uses. */
+	get packages(): Package[] {
+		return this.client.packages.all().filter((pkg) => pkg.pieceOrAdLibId === this.id)
 	}
 
 	_patch(data: AdLibEntity): void {

@@ -3,6 +3,7 @@ import type { PlaylistEntity, PlaylistTiming } from '#lsg-client/contracts/entit
 import { Base } from './base.js'
 import type { AdLib } from './adLib.js'
 import type { OutputLayer } from './outputLayer.js'
+import type { Package } from './package.js'
 import type { Part } from './part.js'
 import type { Rundown } from './rundown.js'
 import type { Segment } from './segment.js'
@@ -78,6 +79,11 @@ export class Playlist extends Base implements IPlaylist {
 	/** The global adLibs of this playlist: the ones not tied to a part. */
 	get globalAdLibs(): AdLib[] {
 		return this.client.adLibs.childrenOf(this.id, this.client.playlists)
+	}
+
+	/** The status of the media packages the pieces and adLibs of this playlist use. */
+	get packages(): Package[] {
+		return this.client.packages.childrenOf(this.id)
 	}
 
 	/** The t-timers of this playlist, sorted by index. */
