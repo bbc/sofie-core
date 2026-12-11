@@ -78,15 +78,15 @@ export class Part extends Base<PartEntity> {
 
 	// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
 	async rename(newName: string) {
-		// TODO: the studio id comes with the studio level.
-		const studioId: string | undefined = undefined
-		if (!studioId) throw new Error('unknown studio id')
-		const playlistId = this.playlist?.id
+		const playlist = this.playlist
 		const rundownId = this.rundown?.id
-		if (!playlistId || !rundownId) throw new Error(`Part ${this.id} is not under a cached rundown and playlist`)
+		if (!playlist || !rundownId) throw new Error(`Part ${this.id} is not under a cached rundown and playlist`)
+		// The studio topic sets it, so it is missing until that topic has listed the playlist.
+		const studioId = playlist.studioId
+		if (!studioId) throw new Error(`Studio unknown for Playlist ${playlist.id}`)
 		return this.client.rest.ingest.putPart({
 			studioId,
-			playlistId,
+			playlistId: playlist.id,
 			rundownId,
 			segmentId: this.segmentId,
 			partId: this.id,
