@@ -1,10 +1,12 @@
 import { ResolvedPiece } from '@sofie-automation/live-status-gateway-api/dist'
 import type { PieceEntity } from '#lsg-client/contracts/entities.js'
 import { Base } from './base.js'
+import type { OutputLayer } from './outputLayer.js'
 import type { Part } from './part.js'
 import type { Playlist } from './playlist.js'
 import type { Rundown } from './rundown.js'
 import type { Segment } from './segment.js'
+import type { SourceLayer } from './sourceLayer.js'
 import { SofieClient } from '#lsg-client/client/index.js'
 
 export class Piece extends Base<PieceEntity> {
@@ -49,6 +51,16 @@ export class Piece extends Base<PieceEntity> {
 	/** The playlist this piece belongs to, or undefined while it isn't known (yet). */
 	get playlist(): Playlist | undefined {
 		return this.part?.playlist
+	}
+
+	/** The source layer this piece plays on, or undefined while it isn't known (yet). */
+	get sourceLayer(): SourceLayer | undefined {
+		return this.client.sourceLayers.get(this.sourceLayerId)
+	}
+
+	/** The output layer this piece plays out through, or undefined while it isn't known (yet). */
+	get outputLayer(): OutputLayer | undefined {
+		return this.client.outputLayers.get(this.outputLayerId)
 	}
 
 	_patch(data: PieceEntity): void {

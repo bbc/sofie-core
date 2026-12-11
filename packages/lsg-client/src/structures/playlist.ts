@@ -1,9 +1,11 @@
 import { ActivePlaylistQuickLoop, PlaylistActivationStatus } from '@sofie-automation/live-status-gateway-api/dist'
 import type { PlaylistEntity, PlaylistTiming } from '#lsg-client/contracts/entities.js'
 import { Base } from './base.js'
+import type { OutputLayer } from './outputLayer.js'
 import type { Part } from './part.js'
 import type { Rundown } from './rundown.js'
 import type { Segment } from './segment.js'
+import type { SourceLayer } from './sourceLayer.js'
 import { SofieClient } from '#lsg-client/client/index.js'
 
 export type IPlaylist = PlaylistEntity
@@ -53,6 +55,16 @@ export class Playlist extends Base implements IPlaylist {
 	/** All parts in this playlist, in show order. */
 	get parts(): Part[] {
 		return this.rundowns.flatMap((rundown) => rundown.parts)
+	}
+
+	/** The source layers of this playlist's show style, sorted by rank. */
+	get sourceLayers(): SourceLayer[] {
+		return this.client.sourceLayers.childrenOf(this.id)
+	}
+
+	/** The output layers of this playlist's show style. */
+	get outputLayers(): OutputLayer[] {
+		return this.client.outputLayers.childrenOf(this.id)
 	}
 
 	// TODO: currentPart and nextPart search every part of the playlist.

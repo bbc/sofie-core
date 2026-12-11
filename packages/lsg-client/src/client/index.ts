@@ -10,6 +10,8 @@ import { RundownManager } from '#lsg-client/managers/rundownManager.js'
 import { SegmentManager } from '#lsg-client/managers/segmentManager.js'
 import { PartManager } from '#lsg-client/managers/partManager.js'
 import { PieceManager } from '#lsg-client/managers/pieceManager.js'
+import { SourceLayerManager } from '#lsg-client/managers/sourceLayerManager.js'
+import { OutputLayerManager } from '#lsg-client/managers/outputLayerManager.js'
 import { SofieClientOptions } from '#lsg-client/handlers/types.js'
 import type { Unsubscribe } from '#lsg-client/contracts/eventSource.js'
 
@@ -19,6 +21,8 @@ export class SofieClient extends EventEmitter {
 	public readonly segments: SegmentManager
 	public readonly parts: PartManager
 	public readonly pieces: PieceManager
+	public readonly sourceLayers: SourceLayerManager
+	public readonly outputLayers: OutputLayerManager
 	public readonly rest: RestHandler
 	/** The single connection to the Live Status Gateway, shared by the LSG handlers. */
 	private readonly connection: LiveStatusGatewayClient
@@ -32,6 +36,8 @@ export class SofieClient extends EventEmitter {
 		this.segments = new SegmentManager(this)
 		this.parts = new PartManager(this)
 		this.pieces = new PieceManager(this)
+		this.sourceLayers = new SourceLayerManager(this)
+		this.outputLayers = new OutputLayerManager(this)
 		this.connection = new LiveStatusGatewayClient(options.lsgAPI)
 		this.connection.on('connected', () => this.emit('connected'))
 		this.connection.on('disconnected', () => this.emit('disconnected'))

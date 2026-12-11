@@ -54,6 +54,8 @@ export class LSGHandler {
 		this.source.on(EntityType.SEGMENT, (event) => this.client.segments.apply(event))
 		this.source.on(EntityType.PART, (event) => this.client.parts.apply(event))
 		this.source.on(EntityType.PIECE, (event) => this.client.pieces.apply(event))
+		this.source.on(EntityType.SOURCE_LAYER, (event) => this.client.sourceLayers.apply(event))
+		this.source.on(EntityType.OUTPUT_LAYER, (event) => this.client.outputLayers.apply(event))
 	}
 
 	ensureSubscribed(event: LSGEvents): void {
