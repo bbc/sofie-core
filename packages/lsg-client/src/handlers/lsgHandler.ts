@@ -62,6 +62,7 @@ export class LSGHandler {
 		this.source.on(EntityType.AD_LIB, (event) => this.client.adLibs.apply(event))
 		this.source.on(EntityType.PACKAGE, (event) => this.client.packages.apply(event))
 		this.source.on(EntityType.NOTIFICATION, (event) => this.client.notifications.apply(event))
+		this.source.on(EntityType.AB_SESSION, (event) => this.client.abSessions.apply(event))
 	}
 
 	ensureSubscribed(event: LSGEvents): void {

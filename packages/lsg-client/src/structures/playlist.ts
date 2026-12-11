@@ -1,6 +1,7 @@
 import { ActivePlaylistQuickLoop, PlaylistActivationStatus } from '@sofie-automation/live-status-gateway-api/dist'
 import type { PlaylistEntity, PlaylistTiming } from '#lsg-client/contracts/entities.js'
 import { Base } from './base.js'
+import type { AbSession } from './abSession.js'
 import type { AdLib } from './adLib.js'
 import type { OutputLayer } from './outputLayer.js'
 import type { Package } from './package.js'
@@ -89,6 +90,11 @@ export class Playlist extends Base implements IPlaylist {
 	/** The t-timers of this playlist, sorted by index. */
 	get tTimers(): TTimer[] {
 		return this.client.tTimers.childrenOf(this.id)
+	}
+
+	/** The AB playback sessions of the pieces on air in this playlist, with the players they got. */
+	get abSessions(): AbSession[] {
+		return this.client.abSessions.childrenOf(this.id)
 	}
 
 	// TODO: currentPart and nextPart search every part of the playlist.
