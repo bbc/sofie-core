@@ -4,17 +4,16 @@ import type { Unsubscribe } from '#lsg-client/contracts/eventSource.js'
 import { EntityType } from '#lsg-client/contracts/entities.js'
 import type { IGranularSource } from '#lsg-client/contracts/granularSource.js'
 
-// TODO: use the LSG types for this somehow. We possibly need to change the LSG types.
 export enum LSGEvents {
 	PLAYLIST = EntityType.PLAYLIST,
 	RUNDOWN = EntityType.RUNDOWN,
 	SEGMENT = EntityType.SEGMENT,
 	PART = EntityType.PART,
-	PIECE = 'piece',
-	SOURCE_LAYER = 'sourceLayer',
-	OUTPUT_LAYER = 'output',
+	PIECE = EntityType.PIECE,
+	SOURCE_LAYER = EntityType.SOURCE_LAYER,
+	OUTPUT_LAYER = EntityType.OUTPUT_LAYER,
 	AB_SESSION = 'abSession',
-	T_TIMER = 'tTimer',
+	T_TIMER = EntityType.T_TIMER,
 	RESOLVED_PLAYLIST = 'resolvedPlaylist',
 	HEARTBEAT = 'heartbeat',
 }
