@@ -1,6 +1,7 @@
 import { ResolvedPart, ResolvedPartState } from '@sofie-automation/live-status-gateway-api/dist'
 import type { PartEntity } from '#lsg-client/contracts/entities.js'
 import { Base } from './base.js'
+import type { Piece } from './piece.js'
 import type { Playlist } from './playlist.js'
 import type { Rundown } from './rundown.js'
 import type { Segment } from './segment.js'
@@ -43,6 +44,11 @@ export class Part extends Base<PartEntity> {
 	/** The playlist this part belongs to, or undefined while it isn't known (yet). */
 	get playlist(): Playlist | undefined {
 		return this.rundown?.playlist
+	}
+
+	/** The pieces in this part, ordered by where they start. */
+	get pieces(): Piece[] {
+		return this.client.pieces.childrenOf(this.id)
 	}
 
 	get isLive(): boolean {

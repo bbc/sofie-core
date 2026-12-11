@@ -63,17 +63,21 @@ export abstract class BaseManager<T extends Base<TData>, TData extends { id: str
 		return Array.from(this.cache.values())
 	}
 
-	/** The cached entities under one parent, sorted by rank. */
+	/** The cached entities under one parent, sorted by rankOf. */
 	public childrenOf(parentId: string): T[] {
 		const children: { rank: number; structure: T }[] = []
 		for (const entity of this.entities.values()) {
 			const structure = this.cache.get(entity.id)
-			// Every level below the top one has a rank.
 			if (structure && this.parentIdOf(entity) === parentId) {
-				children.push({ rank: (entity as unknown as { rank: number }).rank, structure })
+				children.push({ rank: this.rankOf(entity), structure })
 			}
 		}
 		return children.sort((a, b) => a.rank - b.rank).map((child) => child.structure)
+	}
+
+	/** Where an entity goes among its siblings. Most levels have a rank; a level without one overrides this. */
+	protected rankOf(entity: TData): number {
+		return (entity as unknown as { rank: number }).rank
 	}
 
 	/** Links this manager below another one. Called by the subclass constructor. */

@@ -8,12 +8,14 @@ export { PlaylistManager } from './managers/playlistManager.js'
 export { RundownManager } from './managers/rundownManager.js'
 export { SegmentManager } from './managers/segmentManager.js'
 export { PartManager } from './managers/partManager.js'
+export { PieceManager } from './managers/pieceManager.js'
 
 export { Playlist } from './structures/playlist.js'
 export type { IPlaylist } from './structures/playlist.js'
 export { Rundown } from './structures/rundown.js'
 export { Segment } from './structures/segment.js'
 export { Part } from './structures/part.js'
+export { Piece } from './structures/piece.js'
 
 export { useSofie } from './react/useSofie.js'
 export { SofieProvider, useSofieClient } from './react/sofieProvider.js'
@@ -29,4 +31,5 @@ export type {
 	ResolvedRundown,
 	ResolvedSegment,
 	ResolvedPart,
+	ResolvedPiece,
 } from '@sofie-automation/live-status-gateway-api/dist'

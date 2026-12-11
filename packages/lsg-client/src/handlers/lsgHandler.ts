@@ -53,6 +53,7 @@ export class LSGHandler {
 		this.source.on(EntityType.RUNDOWN, (event) => this.client.rundowns.apply(event))
 		this.source.on(EntityType.SEGMENT, (event) => this.client.segments.apply(event))
 		this.source.on(EntityType.PART, (event) => this.client.parts.apply(event))
+		this.source.on(EntityType.PIECE, (event) => this.client.pieces.apply(event))
 	}
 
 	ensureSubscribed(event: LSGEvents): void {
