@@ -2,7 +2,7 @@ import { SofieClient } from '#lsg-client/client/index.js'
 import { LiveStatusGatewayClient, isLiveStatusEventName } from '#lsg-client/connection/lsgConnection.js'
 import type { Unsubscribe } from '#lsg-client/contracts/eventSource.js'
 import { EntityType } from '#lsg-client/contracts/entities.js'
-import type { IGranularSource } from '#lsg-client/contracts/granularSource.js'
+import type { GranularEvents, IGranularSource } from '#lsg-client/contracts/granularSource.js'
 
 export enum LSGEvents {
 	PLAYLIST = EntityType.PLAYLIST,
@@ -31,26 +31,83 @@ export function isLSGEvent(event: string): event is LSGEvents {
 export class LSGHandler {
 	/** Unsubscribe functions of the listeners that re-emit an LSG event on the SofieClient, one per event the client listens to. */
 	private readonly forwarders = new Map<LSGEvents, Unsubscribe>()
+	/** The manager that takes each entity type's events. */
+	private readonly managers: {
+		[K in EntityType]: {
+			apply(event: GranularEvents[K][0]): void
+			readonly parents: readonly unknown[]
+			trackWhileObserved(start: () => Unsubscribe, untrackDelayMs: number): void
+		}
+	}
+	/** The entity types fed into their managers, with how many callers track each. */
+	private readonly tracked = new Map<EntityType, { callers: number; stop: Unsubscribe }>()
 
 	constructor(
 		private readonly client: SofieClient,
 		private readonly connection: LiveStatusGatewayClient,
-		private readonly source: IGranularSource
+		private readonly source: IGranularSource,
+		/** The entity types tracked from the start, for as long as the client lives. */
+		alwaysTracked: 'all' | readonly EntityType[],
+		/** How long the other types stay tracked after the last reaction stopped reading them. */
+		untrackDelayMs: number
 	) {
-		this.source.on(EntityType.STUDIO, (event) => this.client.studios.apply(event))
-		this.source.on(EntityType.BUCKET, (event) => this.client.buckets.apply(event))
-		this.source.on(EntityType.PLAYLIST, (event) => this.client.playlists.apply(event))
-		this.source.on(EntityType.RUNDOWN, (event) => this.client.rundowns.apply(event))
-		this.source.on(EntityType.SEGMENT, (event) => this.client.segments.apply(event))
-		this.source.on(EntityType.PART, (event) => this.client.parts.apply(event))
-		this.source.on(EntityType.PIECE, (event) => this.client.pieces.apply(event))
-		this.source.on(EntityType.SOURCE_LAYER, (event) => this.client.sourceLayers.apply(event))
-		this.source.on(EntityType.OUTPUT_LAYER, (event) => this.client.outputLayers.apply(event))
-		this.source.on(EntityType.T_TIMER, (event) => this.client.tTimers.apply(event))
-		this.source.on(EntityType.AD_LIB, (event) => this.client.adLibs.apply(event))
-		this.source.on(EntityType.PACKAGE, (event) => this.client.packages.apply(event))
-		this.source.on(EntityType.NOTIFICATION, (event) => this.client.notifications.apply(event))
-		this.source.on(EntityType.AB_SESSION, (event) => this.client.abSessions.apply(event))
+		this.managers = {
+			[EntityType.STUDIO]: client.studios,
+			[EntityType.BUCKET]: client.buckets,
+			[EntityType.PLAYLIST]: client.playlists,
+			[EntityType.RUNDOWN]: client.rundowns,
+			[EntityType.SEGMENT]: client.segments,
+			[EntityType.PART]: client.parts,
+			[EntityType.PIECE]: client.pieces,
+			[EntityType.SOURCE_LAYER]: client.sourceLayers,
+			[EntityType.OUTPUT_LAYER]: client.outputLayers,
+			[EntityType.T_TIMER]: client.tTimers,
+			[EntityType.AD_LIB]: client.adLibs,
+			[EntityType.PACKAGE]: client.packages,
+			[EntityType.NOTIFICATION]: client.notifications,
+			[EntityType.AB_SESSION]: client.abSessions,
+		}
+
+		const types = alwaysTracked === 'all' ? Object.values<EntityType>(EntityType) : alwaysTracked
+		for (const type of types) this.track(type)
+
+		for (const type of Object.values<EntityType>(EntityType)) {
+			this.managers[type].trackWhileObserved(() => this.track(type), untrackDelayMs)
+		}
+	}
+
+	/**
+	 * Feeds the source's events of one entity type into its manager, until every caller has stopped.
+	 * The source gets one listener per type however many callers track it, so no event is applied twice.
+	 * The types its parents can be of are tracked along with it: the registry holds an entity back until its parent is cached.
+	 */
+	track<K extends EntityType>(type: K): Unsubscribe {
+		let tracked = this.tracked.get(type)
+		if (!tracked) {
+			const manager = this.managers[type]
+			// Parents first, so the entities of this type find their parent cached when they arrive.
+			const ancestors = Object.values<EntityType>(EntityType)
+				.filter((other) => manager.parents.includes(this.managers[other]))
+				.map((parentType) => this.track(parentType))
+			const stopOwn = this.source.on(type, (...[event]: GranularEvents[K]) => manager.apply(event))
+			const stop = () => {
+				stopOwn()
+				for (const stopAncestor of ancestors) stopAncestor()
+			}
+			tracked = { callers: 0, stop }
+			this.tracked.set(type, tracked)
+		}
+		tracked.callers++
+
+		let active = true
+		return () => {
+			if (!active || !tracked) return
+			active = false
+			tracked.callers--
+			if (tracked.callers > 0) return
+			tracked.stop()
+			this.tracked.delete(type)
+		}
 	}
 
 	ensureSubscribed(event: LSGEvents): void {

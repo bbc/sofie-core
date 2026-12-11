@@ -1,10 +1,15 @@
 import EventEmitter from 'eventemitter3'
-import { AnnotationsMap, makeObservable, observableRef } from 'mobx'
+import { AnnotationsMap, makeObservable, observableRef, onBecomeObserved, onBecomeUnobserved } from 'mobx'
 import type { SofieClient } from '#lsg-client/client/index.js'
 
 export abstract class Base<T = any> extends EventEmitter {
 	public id!: string
 	public readonly client: SofieClient
+	/**
+	 * The manager that holds this structure, set by the manager right after creating it.
+	 * While a reaction reads a field of this structure, the manager counts as observed, so its entity type stays fetched.
+	 */
+	public _manager: { _observed(): void; _unobserved(): void } | undefined
 
 	constructor(client: SofieClient) {
 		super()
@@ -24,6 +29,12 @@ export abstract class Base<T = any> extends EventEmitter {
 			annotations[key] = observableRef
 		}
 		makeObservable(this, annotations as AnnotationsMap<this, never>)
+
+		// A reaction can hold a structure and read only its fields, never going through the manager (e.g. useSofie(structure)).
+		for (const key of Object.keys(annotations)) {
+			onBecomeObserved(this, key, () => this._manager?._observed())
+			onBecomeUnobserved(this, key, () => this._manager?._unobserved())
+		}
 	}
 
 	/**

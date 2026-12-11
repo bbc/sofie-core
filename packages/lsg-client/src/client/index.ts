@@ -63,7 +63,13 @@ export class SofieClient extends EventEmitter {
 		this.connection.on('connected', () => this.emit('connected'))
 		this.connection.on('disconnected', () => this.emit('disconnected'))
 		const legacy = new LegacyLSGHandler(this, this.connection)
-		this.ws = new LSGHandler(this, this.connection, new LegacyMapper(legacy))
+		this.ws = new LSGHandler(
+			this,
+			this.connection,
+			new LegacyMapper(legacy),
+			options.track ?? 'all',
+			options.untrackDelayMs ?? 5000
+		)
 
 		// After the handlers, so their listeners are registered before the first message arrives.
 		this.connect()

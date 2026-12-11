@@ -1,7 +1,8 @@
-import { action, compareStructural, makeObservable, observable } from 'mobx'
+import { action, compareStructural, createAtom, makeObservable, observable, type IAtom } from 'mobx'
 import { SofieClient } from '#lsg-client/client/index.js'
 import { Base } from '#lsg-client/structures/base.js'
 import type { Remove } from '#lsg-client/contracts/granularSource.js'
+import type { Unsubscribe } from '#lsg-client/contracts/eventSource.js'
 
 /** The manager above or below this one. Its entity type differs from this manager's, so it isn't typed here. */
 type LinkedManager = BaseManager<Base<any>, any>
@@ -19,12 +20,25 @@ export abstract class BaseManager<T extends Base<TData>, TData extends { id: str
 
 	/** Finds an entity's parent. Unset for the top level. */
 	private parentOf: ((entity: TData) => ParentRef) | undefined
+	/** The managers of the level above: where this level's entities can have their parent. */
+	public readonly parents: LinkedManager[] = []
 	/** The managers of the level below. */
 	private readonly children: LinkedManager[] = []
 	/** The last data of every cached entity, so it can be held back again if its parent goes missing. */
 	private readonly entities: Map<string, TData> = observable.map<string, TData>({}, { deep: false })
 	/** Entities held back until their parent is cached, by parent manager and parent id. */
 	private readonly pending = new Map<LinkedManager, Map<string, Map<string, TData>>>()
+	/** Reported by every read, so MobX tells this manager when a reaction starts or stops reading it. */
+	private readonly observed: IAtom
+	/** Starts fetching this level's entities; set by the handler that feeds this manager. */
+	private startTracking: (() => Unsubscribe) | undefined
+	/** How long to keep fetching after the last reaction stopped reading. */
+	private untrackDelayMs = 0
+	/** Stops fetching, while this manager fetches because it is observed. */
+	private stopTracking: Unsubscribe | undefined
+	private untrackTimer: ReturnType<typeof setTimeout> | undefined
+	/** How many things observe this manager: its own reads, and every observed field of its structures. */
+	private observers = 0
 
 	constructor(
 		protected readonly client: SofieClient,
@@ -32,6 +46,20 @@ export abstract class BaseManager<T extends Base<TData>, TData extends { id: str
 	) {
 		// The changes come from the managers' own methods, so mark those as actions.
 		makeObservable(this, { apply: action, update: action, remove: action })
+		this.observed = createAtom(
+			StructureCtor.name,
+			() => this._observed(),
+			() => this._unobserved()
+		)
+	}
+
+	/**
+	 * Makes this manager fetch its entities while a reaction (useSofie, client.watch) reads it.
+	 * Plain reads outside a reaction don't start anything: they only see what is cached already.
+	 */
+	public trackWhileObserved(start: () => Unsubscribe, untrackDelayMs: number): void {
+		this.startTracking = start
+		this.untrackDelayMs = untrackDelayMs
 	}
 
 	public update(data: TData, ...extraArgs: any[]): T {
@@ -43,6 +71,7 @@ export abstract class BaseManager<T extends Base<TData>, TData extends { id: str
 		}
 
 		const newInstance = new this.StructureCtor(this.client, data, ...extraArgs)
+		newInstance._manager = this
 		this.cache.set(data.id, newInstance)
 
 		return newInstance
@@ -55,6 +84,7 @@ export abstract class BaseManager<T extends Base<TData>, TData extends { id: str
 	}
 
 	public get(id: string): T | undefined {
+		this.observed.reportObserved()
 		return this.cache.get(id)
 	}
 
@@ -63,6 +93,7 @@ export abstract class BaseManager<T extends Base<TData>, TData extends { id: str
 	}
 
 	public all(): T[] {
+		this.observed.reportObserved()
 		return Array.from(this.cache.values())
 	}
 
@@ -71,6 +102,7 @@ export abstract class BaseManager<T extends Base<TData>, TData extends { id: str
 	 * The parent manager is only needed where entities can have parents of more than one kind.
 	 */
 	public childrenOf(parentId: string, parentManager?: LinkedManager): T[] {
+		this.observed.reportObserved()
 		const children: { rank: number; structure: T }[] = []
 		for (const entity of this.entities.values()) {
 			const structure = this.cache.get(entity.id)
@@ -98,7 +130,39 @@ export abstract class BaseManager<T extends Base<TData>, TData extends { id: str
 	 */
 	protected linkToParents(managers: LinkedManager[], parentOf: (entity: TData) => ParentRef): void {
 		this.parentOf = parentOf
+		this.parents.push(...managers)
 		for (const manager of managers) manager.children.push(this as unknown as LinkedManager)
+	}
+
+	/**
+	 * Something started observing this manager: a reaction reading it, or reading a field of one of its structures.
+	 * The first one starts fetching.
+	 */
+	public _observed(): void {
+		if (this.observers++ > 0) return
+
+		// Read again within the delay: keep the fetch that is still running.
+		clearTimeout(this.untrackTimer)
+		this.untrackTimer = undefined
+
+		// Not while the reaction is still reading: starting can bring data, and a reaction mustn't change what it reads.
+		queueMicrotask(() => {
+			if (this.stopTracking || !this.startTracking) return
+			this.stopTracking = this.startTracking()
+		})
+	}
+
+	/** Something stopped observing this manager. When the last one stops, fetching stops after the delay. */
+	public _unobserved(): void {
+		if (--this.observers > 0) return
+
+		// A remount or a route switch reads again soon, so the data isn't dropped and fetched again right away.
+		clearTimeout(this.untrackTimer)
+		this.untrackTimer = setTimeout(() => {
+			this.untrackTimer = undefined
+			this.stopTracking?.()
+			this.stopTracking = undefined
+		}, this.untrackDelayMs)
 	}
 
 	private upsert(entity: TData): void {
