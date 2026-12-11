@@ -1,13 +1,12 @@
 import EventEmitter from 'eventemitter3'
 import { AnnotationsMap, makeObservable, observableRef } from 'mobx'
+import type { SofieClient } from '#lsg-client/client/index.js'
 
 export abstract class Base<T = any> extends EventEmitter {
 	public id!: string
-	public readonly client: any
+	public readonly client: SofieClient
 
-	// TODO: remove disable
-	// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
-	constructor(client: any) {
+	constructor(client: SofieClient) {
 		super()
 		this.client = client
 	}

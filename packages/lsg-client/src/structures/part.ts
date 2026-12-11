@@ -51,22 +51,26 @@ export class Part extends Base<PartEntity> {
 
 	// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
 	async take() {
+		const playlistId = this.playlist?.id
+		if (!playlistId) throw new Error(`Playlist unknown for Part ${this.id}`)
 		return this.client.rest.playlists.take({
-			playlistId: this.playlist?.id,
+			playlistId,
 			takeRequest: { fromPartInstanceId: this.instanceId },
 		})
 	}
 
 	// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
 	async rename(newName: string) {
-		const studioId = this.client.studioId
-		if (!studioId) {
-			throw new Error('studioId is required for part.rename() — set it in SofieClient options')
-		}
+		// TODO: the studio id comes with the studio level.
+		const studioId: string | undefined = undefined
+		if (!studioId) throw new Error('unknown studio id')
+		const playlistId = this.playlist?.id
+		const rundownId = this.rundown?.id
+		if (!playlistId || !rundownId) throw new Error(`Part ${this.id} is not under a cached rundown and playlist`)
 		return this.client.rest.ingest.putPart({
 			studioId,
-			playlistId: this.playlist?.id,
-			rundownId: this.rundown?.id,
+			playlistId,
+			rundownId,
 			segmentId: this.segmentId,
 			partId: this.id,
 			part: {
