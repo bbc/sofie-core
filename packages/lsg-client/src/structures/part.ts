@@ -20,7 +20,7 @@ export class Part extends Base<PartEntity> {
 	public state?: ResolvedPartState
 	public createdByAdLib!: boolean
 	public publicData?: ResolvedPart['publicData']
-	public timing!: ResolvedPart['timing']
+	public timing!: PartEntity['timing']
 	public additionalProperties?: ResolvedPart['additionalProperties']
 
 	constructor(client: SofieClient, data: PartEntity) {
