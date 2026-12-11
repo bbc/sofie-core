@@ -1,5 +1,9 @@
-import type { ResolvedPlaylistEvent } from '@sofie-automation/live-status-gateway-api/dist'
-import { EntityType, PlaylistEntity } from '#lsg-client/contracts/entities.js'
+import {
+	ActivePlaylistTimingMode,
+	ResolvedPlaylistEvent,
+	ResolvedPlaylistTimingType,
+} from '@sofie-automation/live-status-gateway-api/dist'
+import { EntityType, PlaylistEntity, PlaylistTiming } from '#lsg-client/contracts/entities.js'
 import { EntityMapper } from '#lsg-client/mappers/legacy/entityMapper.js'
 import type { Snapshot } from '#lsg-client/mappers/legacy/snapshot.js'
 import { RundownMapper } from './rundown/rundownMapper.js'
@@ -21,9 +25,28 @@ export class PlaylistMapper extends EntityMapper<EntityType.PLAYLIST, ResolvedPl
 		event: _event,
 		rundowns: _rundowns,
 		tTimers: _tTimers,
+		timing,
 		...playlist
 	}: ResolvedPlaylistEvent): PlaylistEntity {
-		return playlist
+		return { ...playlist, timing: this.timingOf(timing) }
+	}
+
+	/** The timing in the shape every topic shares: one mode enum, and absent instead of null. */
+	private timingOf({
+		type,
+		startedPlayback,
+		expectedDurationMs,
+		expectedEnd,
+	}: ResolvedPlaylistEvent['timing']): PlaylistTiming {
+		return {
+			mode:
+				type === ResolvedPlaylistTimingType.BACK
+					? ActivePlaylistTimingMode.BACK_MINUS_TIME
+					: ActivePlaylistTimingMode.FORWARD_MINUS_TIME,
+			startedPlayback: startedPlayback ?? undefined,
+			expectedDurationMs: expectedDurationMs ?? undefined,
+			expectedEnd: expectedEnd ?? undefined,
+		}
 	}
 
 	protected override mapChildren(raw: ResolvedPlaylistEvent, playlist: PlaylistEntity, snapshot: Snapshot): void {

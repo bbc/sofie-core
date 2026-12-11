@@ -1,9 +1,5 @@
-import {
-	ActivePlaylistQuickLoop,
-	PlaylistActivationStatus,
-	ResolvedPlaylistTiming,
-} from '@sofie-automation/live-status-gateway-api/dist'
-import type { PlaylistEntity } from '#lsg-client/contracts/entities.js'
+import { ActivePlaylistQuickLoop, PlaylistActivationStatus } from '@sofie-automation/live-status-gateway-api/dist'
+import type { PlaylistEntity, PlaylistTiming } from '#lsg-client/contracts/entities.js'
 import { Base } from './base.js'
 import type { Part } from './part.js'
 import type { Rundown } from './rundown.js'
@@ -15,11 +11,12 @@ export type IPlaylist = PlaylistEntity
 export class Playlist extends Base implements IPlaylist {
 	id: string
 	externalId: string
-	currentPartInstanceId: string | null
-	nextPartInstanceId: string | null
+	currentPartInstanceId?: string | null
+	nextPartInstanceId?: string | null
 	playoutState?: any
 	publicData?: any
-	timing: ResolvedPlaylistTiming
+	studioId?: string
+	timing?: PlaylistTiming
 	quickLoop?: ActivePlaylistQuickLoop | null | undefined
 	additionalProperties?: Record<string, any> | undefined
 	public name!: string
@@ -34,6 +31,7 @@ export class Playlist extends Base implements IPlaylist {
 		this.nextPartInstanceId = status.nextPartInstanceId
 		this.playoutState = status.playoutState
 		this.publicData = status.publicData
+		this.studioId = status.studioId
 		this.timing = status.timing
 		this.quickLoop = status.quickLoop
 		this.additionalProperties = status.additionalProperties
@@ -117,6 +115,7 @@ export class Playlist extends Base implements IPlaylist {
 		this.nextPartInstanceId = status.nextPartInstanceId
 		this.playoutState = status.playoutState
 		this.publicData = status.publicData
+		this.studioId = status.studioId
 		this.timing = status.timing
 		this.quickLoop = status.quickLoop
 		this.additionalProperties = status.additionalProperties

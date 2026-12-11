@@ -1,12 +1,11 @@
 import type {
-	ActivePlaylistEvent,
+	ActivePlaylistTimingMode,
 	BucketStatus,
 	GlobalAdLibStatus,
 	NotificationObj,
 	OutputLayer,
 	PackageInfoStatus,
 	PieceStatus,
-	PlaylistStatus,
 	ResolvedPart,
 	ResolvedPiece,
 	ResolvedPlaylistEvent,
@@ -37,8 +36,6 @@ export enum EntityType {
 	OUTPUT_LAYER = 'outputLayer',
 	T_TIMER = 'tTimer',
 	STUDIO = 'studio',
-	PLAYLIST_STATUS = 'playlistStatus',
-	ACTIVE_PLAYLIST = 'activePlaylist',
 	ACTIVE_PIECE = 'activePiece',
 	AD_LIB = 'adLib',
 	PACKAGE = 'package',
@@ -46,7 +43,35 @@ export enum EntityType {
 	NOTIFICATION = 'notification',
 }
 
-export type PlaylistEntity = Omit<ResolvedPlaylistEvent, 'event' | 'rundowns' | 'tTimers'>
+/**
+ * The playlist timing of every topic that has it, as one object.
+ * Temporary: timing is replaced by t-timer style timing on main.
+ */
+export type PlaylistTiming = {
+	/** The resolvedPlaylist topic only knows forward and back timing; the activePlaylist topic refines it. */
+	mode: ActivePlaylistTimingMode
+	startedPlayback?: number
+	/** From the activePlaylist topic. */
+	expectedStart?: number
+	expectedDurationMs?: number
+	expectedEnd?: number
+}
+
+type ResolvedPlaylistFields = Omit<ResolvedPlaylistEvent, 'event' | 'rundowns' | 'tTimers' | 'timing'>
+
+/**
+ * From the studio and resolvedPlaylist topics; the activePlaylist topic adds to it.
+ * The studio lists every playlist, the resolvedPlaylist topic only the active one: the fields only that one sends are missing on the others.
+ */
+export type PlaylistEntity = Pick<
+	ResolvedPlaylistFields,
+	'id' | 'externalId' | 'name' | 'activationStatus' | 'additionalProperties'
+> &
+	Partial<ResolvedPlaylistFields> & {
+		/** From the studio topic. */
+		studioId?: string
+		timing?: PlaylistTiming
+	}
 
 export type RundownEntity = Omit<ResolvedRundown, 'segments'> & {
 	playlistId: string
@@ -101,17 +126,6 @@ export type StudioEntity = Omit<StudioEvent, 'event' | 'id' | 'playlists'> & {
 	id: string
 }
 
-/** A playlist of the studio, as the studio topic lists it. */
-export type PlaylistStatusEntity = PlaylistStatus & {
-	studioId: string
-}
-
-// From the activePlaylist topic.
-/** The status of the active playlist. Its current part, current segment and next part stay inside it: each is a single, current thing. */
-export type ActivePlaylistEntity = Omit<ActivePlaylistEvent, 'event' | 'id'> & {
-	id: string
-}
-
 // From the activePieces topic.
 export type ActivePieceEntity = PieceStatus & {
 	playlistId: string
@@ -159,8 +173,6 @@ export interface Entities {
 	[EntityType.OUTPUT_LAYER]: OutputLayerEntity
 	[EntityType.T_TIMER]: TTimerEntity
 	[EntityType.STUDIO]: StudioEntity
-	[EntityType.PLAYLIST_STATUS]: PlaylistStatusEntity
-	[EntityType.ACTIVE_PLAYLIST]: ActivePlaylistEntity
 	[EntityType.ACTIVE_PIECE]: ActivePieceEntity
 	[EntityType.AD_LIB]: AdLibEntity
 	[EntityType.PACKAGE]: PackageEntity
