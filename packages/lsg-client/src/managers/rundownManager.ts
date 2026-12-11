@@ -6,5 +6,6 @@ import { SofieClient } from '#lsg-client/client/index.js'
 export class RundownManager extends BaseManager<Rundown, RundownEntity> {
 	constructor(client: SofieClient) {
 		super(client, Rundown)
+		this.linkToParent(client.playlists, 'playlistId')
 	}
 }

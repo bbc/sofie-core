@@ -1,6 +1,7 @@
 import { ResolvedSegment } from '@sofie-automation/live-status-gateway-api/dist'
 import type { SegmentEntity } from '#lsg-client/contracts/entities.js'
 import { Base } from './base.js'
+import type { Rundown } from './rundown.js'
 import { SofieClient } from '#lsg-client/client/index.js'
 
 export class Segment extends Base<SegmentEntity> {
@@ -21,6 +22,11 @@ export class Segment extends Base<SegmentEntity> {
 		this.playlistId = data.playlistId
 		this.rundownId = data.rundownId
 		this._applyData(data)
+	}
+
+	/** The rundown this segment belongs to, or undefined while it isn't known (yet). */
+	get rundown(): Rundown | undefined {
+		return this.client.rundowns.get(this.rundownId)
 	}
 
 	_patch(data: SegmentEntity): void {

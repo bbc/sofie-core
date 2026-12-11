@@ -6,5 +6,6 @@ import { SofieClient } from '#lsg-client/client/index.js'
 export class SegmentManager extends BaseManager<Segment, SegmentEntity> {
 	constructor(client: SofieClient) {
 		super(client, Segment)
+		this.linkToParent(client.rundowns, 'rundownId')
 	}
 }
