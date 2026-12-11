@@ -18,18 +18,6 @@ export enum LSGEvents {
 	HEARTBEAT = 'heartbeat',
 }
 
-export interface _lsgSubscribable {
-	onPlaylist: () => void
-	onRundown: () => void
-	onSegment: () => void
-	onPart: () => void
-	onPiece: () => void
-	onSourceLayer: () => void
-	onOutputLayer: () => void
-	onAbSession: () => void
-	onTtimer: () => void
-}
-
 // eslint-disable-next-line @sofie-automation/require-typed-object-values-and-entries
 const LSG_EVENT_VALUES = new Set<string>(Object.values(LSGEvents))
 
