@@ -5,6 +5,8 @@ import { RestHandler } from '#lsg-client/handlers/restHandler.js'
 import { LiveStatusGatewayClient } from '#lsg-client/connection/lsgConnection.js'
 import { LegacyLSGHandler } from '#lsg-client/handlers/legacyLsgHandler.js'
 import { LegacyMapper } from '#lsg-client/mappers/legacy/legacyMapper.js'
+import { StudioManager } from '#lsg-client/managers/studioManager.js'
+import { BucketManager } from '#lsg-client/managers/bucketManager.js'
 import { PlaylistManager } from '#lsg-client/managers/playlistManager.js'
 import { RundownManager } from '#lsg-client/managers/rundownManager.js'
 import { SegmentManager } from '#lsg-client/managers/segmentManager.js'
@@ -17,6 +19,8 @@ import { SofieClientOptions } from '#lsg-client/handlers/types.js'
 import type { Unsubscribe } from '#lsg-client/contracts/eventSource.js'
 
 export class SofieClient extends EventEmitter {
+	public readonly studios: StudioManager
+	public readonly buckets: BucketManager
 	public readonly playlists: PlaylistManager
 	public readonly rundowns: RundownManager
 	public readonly segments: SegmentManager
@@ -33,6 +37,8 @@ export class SofieClient extends EventEmitter {
 	constructor(options: SofieClientOptions) {
 		super()
 		this.rest = new RestHandler(options.restAPI)
+		this.studios = new StudioManager(this)
+		this.buckets = new BucketManager(this)
 		this.playlists = new PlaylistManager(this)
 		this.rundowns = new RundownManager(this)
 		this.segments = new SegmentManager(this)

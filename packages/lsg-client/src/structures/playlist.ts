@@ -6,6 +6,7 @@ import type { Part } from './part.js'
 import type { Rundown } from './rundown.js'
 import type { Segment } from './segment.js'
 import type { SourceLayer } from './sourceLayer.js'
+import type { Studio } from './studio.js'
 import type { TTimer } from './tTimer.js'
 import { SofieClient } from '#lsg-client/client/index.js'
 
@@ -41,6 +42,11 @@ export class Playlist extends Base implements IPlaylist {
 		this.name = status.name
 		this.activationStatus = status.activationStatus
 		this.observeFields()
+	}
+
+	/** The studio this playlist belongs to, or undefined while it isn't known (yet). */
+	get studio(): Studio | undefined {
+		return this.studioId ? this.client.studios.get(this.studioId) : undefined
 	}
 
 	/** The rundowns in this playlist, sorted by rank. */
