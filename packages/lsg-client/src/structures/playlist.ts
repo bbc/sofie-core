@@ -57,6 +57,49 @@ export class Playlist extends Base implements IPlaylist {
 		return this.rundowns.flatMap((rundown) => rundown.parts)
 	}
 
+	// TODO: currentPart and nextPart search every part of the playlist.
+	// Once the rest of the LSG is implemented, this lookup won't be needed.
+
+	/** The part on air, or undefined while nothing is (or it isn't known yet). */
+	get currentPart(): Part | undefined {
+		return this.parts.find((part) => part.isLive)
+	}
+
+	/** The part that plays after the current one, or undefined while none is set (or it isn't known yet). */
+	get nextPart(): Part | undefined {
+		return this.parts.find((part) => part.isNext)
+	}
+
+	/** The segment of the current part. */
+	get currentSegment(): Segment | undefined {
+		return this.currentPart?.segment
+	}
+
+	/** The segment of the next part. */
+	get nextSegment(): Segment | undefined {
+		return this.nextPart?.segment
+	}
+
+	/** The rundown of the current part. */
+	get currentRundown(): Rundown | undefined {
+		return this.currentPart?.rundown
+	}
+
+	/** The rundown of the next part. */
+	get nextRundown(): Rundown | undefined {
+		return this.nextPart?.rundown
+	}
+
+	/** Whether the playlist is active, on air or in rehearsal. */
+	get isActive(): boolean {
+		return this.activationStatus !== PlaylistActivationStatus.DEACTIVATED
+	}
+
+	/** Whether the playlist is active in rehearsal. */
+	get isRehearsal(): boolean {
+		return this.activationStatus === PlaylistActivationStatus.REHEARSAL
+	}
+
 	// Command: Typed to the OpenAPI spec
 	// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
 	async activate() {

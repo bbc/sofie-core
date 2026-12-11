@@ -36,6 +36,16 @@ export class Rundown extends Base<RundownEntity> {
 		return this.segments.flatMap((segment) => segment.parts)
 	}
 
+	/** Whether the live part is in this rundown. */
+	get isLive(): boolean {
+		return this.segments.some((segment) => segment.isLive)
+	}
+
+	/** Whether the next part is in this rundown. */
+	get isNext(): boolean {
+		return this.segments.some((segment) => segment.isNext)
+	}
+
 	_patch(data: RundownEntity): void {
 		this._applyData(data)
 		this.emit('update', this)

@@ -39,6 +39,16 @@ export class Segment extends Base<SegmentEntity> {
 		return this.client.parts.childrenOf(this.id)
 	}
 
+	/** Whether the live part is in this segment. */
+	get isLive(): boolean {
+		return this.parts.some((part) => part.isLive)
+	}
+
+	/** Whether the next part is in this segment. */
+	get isNext(): boolean {
+		return this.parts.some((part) => part.isNext)
+	}
+
 	_patch(data: SegmentEntity): void {
 		this._applyData(data)
 		this.emit('update', this)

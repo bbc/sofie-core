@@ -49,6 +49,11 @@ export class Part extends Base<PartEntity> {
 		return this.state === ResolvedPartState.CURRENT
 	}
 
+	/** Whether this part is the one that plays after the live part. */
+	get isNext(): boolean {
+		return this.state === ResolvedPartState.NEXT
+	}
+
 	// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
 	async take() {
 		const playlistId = this.playlist?.id
