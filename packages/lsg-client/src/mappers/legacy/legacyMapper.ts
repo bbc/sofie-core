@@ -40,8 +40,8 @@ export class LegacyMapper extends GranularSource {
 		this.playlists.mapAll([data], {}, next)
 
 		for (const { type, entity } of next.all()) this.send(type, { type: 'upsert', entity })
-		for (const { type, entity, parents } of this.previous.missingFrom(next)) {
-			this.send(type, { type: 'remove', id: entity.id, ...parents })
+		for (const { type, entity, parent } of this.previous.missingFrom(next)) {
+			this.send(type, { type: 'remove', id: entity.id, ...parent })
 		}
 
 		this.previous = next

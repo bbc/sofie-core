@@ -17,7 +17,6 @@ export class Rundown extends Base<RundownEntity> {
 	constructor(client: SofieClient, data: RundownEntity) {
 		super(client)
 		this.id = data.id
-		this.playlistId = data.playlistId
 		this._applyData(data)
 	}
 
@@ -42,6 +41,7 @@ export class Rundown extends Base<RundownEntity> {
 	}
 
 	private _applyData(data: RundownEntity): void {
+		this.playlistId = data.playlistId
 		this.externalId = data.externalId
 		this.name = data.name
 		this.rank = data.rank

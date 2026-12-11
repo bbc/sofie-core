@@ -4,14 +4,14 @@ import { EventSource, Unsubscribe } from './eventSource.js'
 /** The entity was added or changed. Carries the full current entity. */
 export type Upsert<K extends EntityType> = { type: 'upsert'; entity: Entities[K] }
 
-/** The entity was removed. Carries its id and the ids of its parents. */
+/** The entity was removed. Carries its id and the id of its parent. */
 export type Remove<TParents = unknown> = { type: 'remove'; id: string } & TParents
 
 export interface GranularEvents {
 	[EntityType.PLAYLIST]: [Upsert<EntityType.PLAYLIST> | Remove]
 	[EntityType.RUNDOWN]: [Upsert<EntityType.RUNDOWN> | Remove<{ playlistId: string }>]
-	[EntityType.SEGMENT]: [Upsert<EntityType.SEGMENT> | Remove<{ playlistId: string; rundownId: string }>]
-	[EntityType.PART]: [Upsert<EntityType.PART> | Remove<{ playlistId: string; rundownId: string; segmentId: string }>]
+	[EntityType.SEGMENT]: [Upsert<EntityType.SEGMENT> | Remove<{ rundownId: string }>]
+	[EntityType.PART]: [Upsert<EntityType.PART> | Remove<{ segmentId: string }>]
 }
 
 /**

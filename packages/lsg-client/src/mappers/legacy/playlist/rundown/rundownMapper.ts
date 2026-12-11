@@ -17,12 +17,12 @@ export class RundownMapper extends EntityMapper<
 
 	protected toEntity(
 		{ segments: _segments, ...rundown }: ResolvedRundown,
-		parents: Pick<RundownEntity, 'playlistId'>
+		parent: Pick<RundownEntity, 'playlistId'>
 	): RundownEntity {
-		return { ...rundown, ...parents }
+		return { ...rundown, ...parent }
 	}
 
 	protected override mapChildren(raw: ResolvedRundown, rundown: RundownEntity, snapshot: Snapshot): void {
-		this.segments.mapAll(raw.segments, { playlistId: rundown.playlistId, rundownId: rundown.id }, snapshot)
+		this.segments.mapAll(raw.segments, { rundownId: rundown.id }, snapshot)
 	}
 }

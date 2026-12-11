@@ -6,9 +6,10 @@ import type {
 } from '@sofie-automation/live-status-gateway-api/dist'
 
 // The entities the data sources (the legacy mapper now, the granular LSG later) hand to the registry.
-// They are internal: they carry parent ids, which are never exposed to end consumers.
-// Each entity is flat: its children are left out, and the ids of its parents are added.
-// Children don't get id lists: the registry links them to their parent through these parent ids.
+// They are internal: they carry their parent's id, which is never exposed to end consumers.
+// Each entity is flat: its children are left out, and the id of its direct parent is added.
+// Grandparents aren't stored: they are derived through the parent, so they can't go stale when an entity moves.
+// Children don't get id lists: the registry links them to their parent through the parent id.
 // Dropped for now, until they get entity types of their own: pieces, sourceLayers/outputLayers and tTimers.
 
 export enum EntityType {
@@ -25,13 +26,10 @@ export type RundownEntity = Omit<ResolvedRundown, 'segments'> & {
 }
 
 export type SegmentEntity = Omit<ResolvedSegment, 'parts' | 'sourceLayers' | 'outputLayers'> & {
-	playlistId: string
 	rundownId: string
 }
 
 export type PartEntity = Omit<ResolvedPart, 'pieces'> & {
-	playlistId: string
-	rundownId: string
 	segmentId: string
 }
 

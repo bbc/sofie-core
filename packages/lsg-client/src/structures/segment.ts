@@ -7,7 +7,6 @@ import type { Rundown } from './rundown.js'
 import { SofieClient } from '#lsg-client/client/index.js'
 
 export class Segment extends Base<SegmentEntity> {
-	public playlistId!: string
 	public rundownId!: string
 	public externalId!: string
 	public identifier!: string
@@ -21,8 +20,6 @@ export class Segment extends Base<SegmentEntity> {
 	constructor(client: SofieClient, data: SegmentEntity) {
 		super(client)
 		this.id = data.id
-		this.playlistId = data.playlistId
-		this.rundownId = data.rundownId
 		this._applyData(data)
 	}
 
@@ -33,7 +30,7 @@ export class Segment extends Base<SegmentEntity> {
 
 	/** The playlist this segment belongs to, or undefined while it isn't known (yet). */
 	get playlist(): Playlist | undefined {
-		return this.client.playlists.get(this.playlistId)
+		return this.rundown?.playlist
 	}
 
 	/** The parts in this segment, sorted by rank. */
@@ -47,6 +44,7 @@ export class Segment extends Base<SegmentEntity> {
 	}
 
 	private _applyData(data: SegmentEntity): void {
+		this.rundownId = data.rundownId
 		this.externalId = data.externalId
 		this.identifier = data.identifier
 		this.name = data.name

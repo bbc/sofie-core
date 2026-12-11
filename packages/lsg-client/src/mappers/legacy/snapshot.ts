@@ -1,18 +1,18 @@
 import { Entities, EntityType } from '#lsg-client/contracts/entities.js'
 
-/** One entity of a resolvedPlaylist message, with the parent ids its remove would carry. */
+/** One entity of a resolvedPlaylist message, with the parent id its remove would carry. */
 export interface SnapshotEntry {
 	type: EntityType
 	entity: Entities[EntityType]
-	parents: object
+	parent: object
 }
 
 /** Every entity of one resolvedPlaylist message, flat. */
 export class Snapshot {
 	private readonly entries = new Map<string, SnapshotEntry>()
 
-	add(type: EntityType, entity: Entities[EntityType], parents: object): void {
-		this.entries.set(`${type}:${entity.id}`, { type, entity, parents })
+	add(type: EntityType, entity: Entities[EntityType], parent: object): void {
+		this.entries.set(`${type}:${entity.id}`, { type, entity, parent })
 	}
 
 	/** In the order they were added: parents before their children. */

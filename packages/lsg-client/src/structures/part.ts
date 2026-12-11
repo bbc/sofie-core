@@ -7,8 +7,6 @@ import type { Segment } from './segment.js'
 import { SofieClient } from '#lsg-client/client/index.js'
 
 export class Part extends Base<PartEntity> {
-	public playlistId!: string
-	public rundownId!: string
 	public segmentId!: string
 	public name!: string
 	public autoNext?: boolean
@@ -28,9 +26,6 @@ export class Part extends Base<PartEntity> {
 	constructor(client: SofieClient, data: PartEntity) {
 		super(client)
 		this.id = data.id
-		this.playlistId = data.playlistId
-		this.rundownId = data.rundownId
-		this.segmentId = data.segmentId
 		this._applyData(data)
 	}
 
@@ -41,12 +36,12 @@ export class Part extends Base<PartEntity> {
 
 	/** The rundown this part belongs to, or undefined while it isn't known (yet). */
 	get rundown(): Rundown | undefined {
-		return this.client.rundowns.get(this.rundownId)
+		return this.segment?.rundown
 	}
 
 	/** The playlist this part belongs to, or undefined while it isn't known (yet). */
 	get playlist(): Playlist | undefined {
-		return this.client.playlists.get(this.playlistId)
+		return this.rundown?.playlist
 	}
 
 	get isLive(): boolean {
@@ -56,7 +51,7 @@ export class Part extends Base<PartEntity> {
 	// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
 	async take() {
 		return this.client.rest.playlists.take({
-			playlistId: this.playlistId,
+			playlistId: this.playlist?.id,
 			takeRequest: { fromPartInstanceId: this.instanceId },
 		})
 	}
@@ -69,8 +64,8 @@ export class Part extends Base<PartEntity> {
 		}
 		return this.client.rest.ingest.putPart({
 			studioId,
-			playlistId: this.playlistId,
-			rundownId: this.rundownId,
+			playlistId: this.playlist?.id,
+			rundownId: this.rundown?.id,
 			segmentId: this.segmentId,
 			partId: this.id,
 			part: {
@@ -87,6 +82,7 @@ export class Part extends Base<PartEntity> {
 	}
 
 	private _applyData(data: PartEntity): void {
+		this.segmentId = data.segmentId
 		this.name = data.name
 		this.autoNext = data.autoNext
 		this.instanceId = data.instanceId
