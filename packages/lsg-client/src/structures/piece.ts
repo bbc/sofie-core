@@ -1,6 +1,7 @@
 import { ResolvedPiece } from '@sofie-automation/live-status-gateway-api/dist'
 import type { PieceEntity } from '#lsg-client/contracts/entities.js'
 import { Base } from './base.js'
+import type { AbSession } from './abSession.js'
 import type { OutputLayer } from './outputLayer.js'
 import type { Package } from './package.js'
 import type { Part } from './part.js'
@@ -62,6 +63,19 @@ export class Piece extends Base<PieceEntity> {
 	/** The source layer this piece plays on, or undefined while it isn't known (yet). */
 	get sourceLayer(): SourceLayer | undefined {
 		return this.client.sourceLayers.get(this.sourceLayerId)
+	}
+
+	/**
+	 * The AB playback sessions this piece uses, with the players they got.
+	 * Empty while the piece isn't on air: only sessions of pieces on air are known for now.
+	 * abSessions keeps the raw assignments, which planned pieces can carry too.
+	 */
+	get sessions(): AbSession[] {
+		if (!this.isActive) return []
+		return (this.abSessions ?? []).flatMap((session) => {
+			const found = this.client.abSessions.get(`${session.poolName}:${session.sessionName}`)
+			return found ? [found] : []
+		})
 	}
 
 	/** The output layer this piece plays out through, or undefined while it isn't known (yet). */

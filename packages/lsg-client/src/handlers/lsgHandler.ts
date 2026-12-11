@@ -12,7 +12,7 @@ export enum LSGEvents {
 	PIECE = EntityType.PIECE,
 	SOURCE_LAYER = EntityType.SOURCE_LAYER,
 	OUTPUT_LAYER = EntityType.OUTPUT_LAYER,
-	AB_SESSION = 'abSession',
+	AB_SESSION = EntityType.AB_SESSION,
 	T_TIMER = EntityType.T_TIMER,
 	RESOLVED_PLAYLIST = 'resolvedPlaylist',
 	HEARTBEAT = 'heartbeat',
