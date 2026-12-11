@@ -1,6 +1,9 @@
 import { ResolvedPart, ResolvedPartState } from '@sofie-automation/live-status-gateway-api/dist'
 import type { PartEntity } from '#lsg-client/contracts/entities.js'
 import { Base } from './base.js'
+import type { Playlist } from './playlist.js'
+import type { Rundown } from './rundown.js'
+import type { Segment } from './segment.js'
 import { SofieClient } from '#lsg-client/client/index.js'
 
 export class Part extends Base<PartEntity> {
@@ -29,6 +32,21 @@ export class Part extends Base<PartEntity> {
 		this.rundownId = data.rundownId
 		this.segmentId = data.segmentId
 		this._applyData(data)
+	}
+
+	/** The segment this part belongs to, or undefined while it isn't known (yet). */
+	get segment(): Segment | undefined {
+		return this.client.segments.get(this.segmentId)
+	}
+
+	/** The rundown this part belongs to, or undefined while it isn't known (yet). */
+	get rundown(): Rundown | undefined {
+		return this.client.rundowns.get(this.rundownId)
+	}
+
+	/** The playlist this part belongs to, or undefined while it isn't known (yet). */
+	get playlist(): Playlist | undefined {
+		return this.client.playlists.get(this.playlistId)
 	}
 
 	get isLive(): boolean {

@@ -5,6 +5,9 @@ import {
 } from '@sofie-automation/live-status-gateway-api/dist'
 import type { PlaylistEntity } from '#lsg-client/contracts/entities.js'
 import { Base } from './base.js'
+import type { Part } from './part.js'
+import type { Rundown } from './rundown.js'
+import type { Segment } from './segment.js'
 import { SofieClient } from '#lsg-client/client/index.js'
 
 export type IPlaylist = PlaylistEntity
@@ -36,6 +39,21 @@ export class Playlist extends Base implements IPlaylist {
 		this.additionalProperties = status.additionalProperties
 		this.name = status.name
 		this.activationStatus = status.activationStatus
+	}
+
+	/** The rundowns in this playlist, sorted by rank. */
+	get rundowns(): Rundown[] {
+		return this.client.rundowns.childrenOf(this.id)
+	}
+
+	/** All segments in this playlist, in show order. */
+	get segments(): Segment[] {
+		return this.rundowns.flatMap((rundown) => rundown.segments)
+	}
+
+	/** All parts in this playlist, in show order. */
+	get parts(): Part[] {
+		return this.rundowns.flatMap((rundown) => rundown.parts)
 	}
 
 	// Command: Typed to the OpenAPI spec

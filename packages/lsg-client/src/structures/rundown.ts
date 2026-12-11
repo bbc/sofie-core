@@ -1,6 +1,9 @@
 import { ResolvedRundown } from '@sofie-automation/live-status-gateway-api/dist'
 import type { RundownEntity } from '#lsg-client/contracts/entities.js'
 import { Base } from './base.js'
+import type { Playlist } from './playlist.js'
+import type { Part } from './part.js'
+import type { Segment } from './segment.js'
 import { SofieClient } from '#lsg-client/client/index.js'
 
 export class Rundown extends Base<RundownEntity> {
@@ -16,6 +19,21 @@ export class Rundown extends Base<RundownEntity> {
 		this.id = data.id
 		this.playlistId = data.playlistId
 		this._applyData(data)
+	}
+
+	/** The playlist this rundown belongs to, or undefined while it isn't known (yet). */
+	get playlist(): Playlist | undefined {
+		return this.client.playlists.get(this.playlistId)
+	}
+
+	/** The segments in this rundown, sorted by rank. */
+	get segments(): Segment[] {
+		return this.client.segments.childrenOf(this.id)
+	}
+
+	/** All parts in this rundown, in show order. */
+	get parts(): Part[] {
+		return this.segments.flatMap((segment) => segment.parts)
 	}
 
 	_patch(data: RundownEntity): void {
