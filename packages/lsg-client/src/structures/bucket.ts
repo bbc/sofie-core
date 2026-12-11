@@ -1,5 +1,6 @@
 import type { BucketEntity } from '#lsg-client/contracts/entities.js'
 import { Base } from './base.js'
+import type { AdLib } from './adLib.js'
 import { SofieClient } from '#lsg-client/client/index.js'
 
 export class Bucket extends Base<BucketEntity> {
@@ -10,6 +11,11 @@ export class Bucket extends Base<BucketEntity> {
 		this.id = data.id
 		this._applyData(data)
 		this.observeFields()
+	}
+
+	/** The adLibs in this bucket. */
+	get adLibs(): AdLib[] {
+		return this.client.adLibs.childrenOf(this.id, this.client.buckets)
 	}
 
 	_patch(data: BucketEntity): void {

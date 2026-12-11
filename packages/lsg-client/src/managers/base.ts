@@ -6,6 +6,9 @@ import type { Remove } from '#lsg-client/contracts/granularSource.js'
 /** The manager above or below this one. Its entity type differs from this manager's, so it isn't typed here. */
 type LinkedManager = BaseManager<Base<any>, any>
 
+/** Where an entity's parent is: the manager that holds it, and its id. */
+export type ParentRef = { manager: LinkedManager; id: string }
+
 // The registry guarantees that an entity's ancestors are cached whenever the entity is, so parent getters never return undefined.
 // Sources don't promise any order, so the managers enforce it:
 // a child whose parent isn't cached yet is held back, and removing a parent removes its children first.
@@ -14,14 +17,14 @@ type LinkedManager = BaseManager<Base<any>, any>
 export abstract class BaseManager<T extends Base<TData>, TData extends { id: string }> {
 	public readonly cache: Map<string, T> = observable.map<string, T>({}, { deep: false })
 
-	/** The manager of the level above, and where the parent id is in an entity. Unset for the top level. */
-	private parent: { manager: LinkedManager; idKey: string } | undefined
+	/** Finds an entity's parent. Unset for the top level. */
+	private parentOf: ((entity: TData) => ParentRef) | undefined
 	/** The managers of the level below. */
 	private readonly children: LinkedManager[] = []
 	/** The last data of every cached entity, so it can be held back again if its parent goes missing. */
 	private readonly entities: Map<string, TData> = observable.map<string, TData>({}, { deep: false })
-	/** Entities held back until their parent is cached, by parent id. */
-	private readonly pending = new Map<string, Map<string, TData>>()
+	/** Entities held back until their parent is cached, by parent manager and parent id. */
+	private readonly pending = new Map<LinkedManager, Map<string, Map<string, TData>>>()
 
 	constructor(
 		protected readonly client: SofieClient,
@@ -63,12 +66,16 @@ export abstract class BaseManager<T extends Base<TData>, TData extends { id: str
 		return Array.from(this.cache.values())
 	}
 
-	/** The cached entities under one parent, sorted by rankOf. */
-	public childrenOf(parentId: string): T[] {
+	/**
+	 * The cached entities under one parent, sorted by rankOf.
+	 * The parent manager is only needed where entities can have parents of more than one kind.
+	 */
+	public childrenOf(parentId: string, parentManager?: LinkedManager): T[] {
 		const children: { rank: number; structure: T }[] = []
 		for (const entity of this.entities.values()) {
 			const structure = this.cache.get(entity.id)
-			if (structure && this.parentIdOf(entity) === parentId) {
+			const parent = this.parentOf?.(entity)
+			if (structure && parent?.id === parentId && (!parentManager || parent.manager === parentManager)) {
 				children.push({ rank: this.rankOf(entity), structure })
 			}
 		}
@@ -82,8 +89,16 @@ export abstract class BaseManager<T extends Base<TData>, TData extends { id: str
 
 	/** Links this manager below another one. Called by the subclass constructor. */
 	protected linkToParent(manager: LinkedManager, idKey: keyof TData & string): void {
-		this.parent = { manager, idKey }
-		manager.children.push(this as unknown as LinkedManager)
+		this.linkToParents([manager], (entity) => ({ manager, id: String(entity[idKey]) }))
+	}
+
+	/**
+	 * Links this manager below several others, for entities whose parent can be of more than one kind.
+	 * parentOf tells, per entity, which of those managers holds its parent.
+	 */
+	protected linkToParents(managers: LinkedManager[], parentOf: (entity: TData) => ParentRef): void {
+		this.parentOf = parentOf
+		for (const manager of managers) manager.children.push(this as unknown as LinkedManager)
 	}
 
 	private upsert(entity: TData): void {
@@ -93,84 +108,88 @@ export abstract class BaseManager<T extends Base<TData>, TData extends { id: str
 
 		this.forgetPending(entity.id)
 
-		if (this.parent) {
-			const parentId = this.parentIdOf(entity)
-			if (!this.parent.manager.cache.has(parentId)) {
-				this.holdBack(parentId, entity)
-				return
-			}
+		const parent = this.parentOf?.(entity)
+		if (parent && !parent.manager.cache.has(parent.id)) {
+			this.holdBack(parent, entity)
+			return
 		}
 
 		this.entities.set(entity.id, entity)
 		this.update(entity)
-		for (const child of this.children) child.release(entity.id)
+		for (const child of this.children) child.release(this as unknown as LinkedManager, entity.id)
 	}
 
-	private holdBack(parentId: string, entity: TData): void {
+	private holdBack(parent: ParentRef, entity: TData): void {
 		// A cached entity whose parent went missing is held back as well, so it never points to nothing.
 		if (this.cache.has(entity.id)) this.retract(entity.id)
 
-		let held = this.pending.get(parentId)
-		if (!held) this.pending.set(parentId, (held = new Map()))
+		let byParentId = this.pending.get(parent.manager)
+		if (!byParentId) this.pending.set(parent.manager, (byParentId = new Map()))
+		let held = byParentId.get(parent.id)
+		if (!held) byParentId.set(parent.id, (held = new Map()))
 		held.set(entity.id, entity)
 	}
 
 	/** Exposes the entities that were waiting for this parent. */
-	private release(parentId: string): void {
-		const held = this.pending.get(parentId)
+	private release(manager: LinkedManager, parentId: string): void {
+		const held = this.pending.get(manager)?.get(parentId)
 		if (!held) return
 
-		this.pending.delete(parentId)
+		this.pending.get(manager)?.delete(parentId)
 		for (const entity of held.values()) this.upsert(entity)
 	}
 
 	/** Removes the entity's children first, then the entity itself. */
 	private removeWithChildren(id: string): void {
 		this.forgetPending(id)
-		for (const child of this.children) child.removeAllUnder(id)
+		for (const child of this.children) child.removeAllUnder(this as unknown as LinkedManager, id)
 
 		this.entities.delete(id)
 		this.remove(id)
 	}
 
 	/** Removes every entity under a removed parent, held back ones included. */
-	private removeAllUnder(parentId: string): void {
-		const held = this.pending.get(parentId)
+	private removeAllUnder(manager: LinkedManager, parentId: string): void {
+		const held = this.pending.get(manager)?.get(parentId)
 		if (held) {
-			this.pending.delete(parentId)
+			this.pending.get(manager)?.delete(parentId)
 			for (const id of held.keys()) {
-				for (const child of this.children) child.removeAllUnder(id)
+				for (const child of this.children) child.removeAllUnder(this as unknown as LinkedManager, id)
 			}
 		}
 
 		for (const [id, entity] of this.entities) {
-			if (this.parentIdOf(entity) === parentId) this.removeWithChildren(id)
+			if (this.isUnder(entity, manager, parentId)) this.removeWithChildren(id)
 		}
 	}
 
 	/** Takes a cached entity out of the cache, and holds back its descendants instead of removing them. */
 	private retract(id: string): void {
-		for (const child of this.children) child.holdBackAllUnder(id)
+		for (const child of this.children) child.holdBackAllUnder(this as unknown as LinkedManager, id)
 
 		this.entities.delete(id)
 		this.remove(id)
 	}
 
 	/** Holds back every cached entity under a parent that was taken out of the cache. */
-	private holdBackAllUnder(parentId: string): void {
+	private holdBackAllUnder(manager: LinkedManager, parentId: string): void {
 		for (const entity of this.entities.values()) {
-			if (this.parentIdOf(entity) === parentId) this.holdBack(parentId, entity)
+			if (this.isUnder(entity, manager, parentId)) this.holdBack({ manager, id: parentId }, entity)
 		}
 	}
 
-	private parentIdOf(entity: TData): string {
-		return String((entity as unknown as Record<string, unknown>)[this.parent?.idKey ?? ''])
+	/** Whether the entity's parent is this one: the same manager, and the same id. */
+	private isUnder(entity: TData, manager: LinkedManager, parentId: string): boolean {
+		const parent = this.parentOf?.(entity)
+		return parent?.manager === manager && parent.id === parentId
 	}
 
 	/** Drops a held back entity, e.g. because it arrived again or was removed before its parent came. */
 	private forgetPending(id: string): void {
-		for (const [parentId, held] of this.pending) {
-			if (held.delete(id) && held.size === 0) this.pending.delete(parentId)
+		for (const byParentId of this.pending.values()) {
+			for (const [parentId, held] of byParentId) {
+				if (held.delete(id) && held.size === 0) byParentId.delete(parentId)
+			}
 		}
 	}
 }

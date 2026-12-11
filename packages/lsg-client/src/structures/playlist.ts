@@ -1,6 +1,7 @@
 import { ActivePlaylistQuickLoop, PlaylistActivationStatus } from '@sofie-automation/live-status-gateway-api/dist'
 import type { PlaylistEntity, PlaylistTiming } from '#lsg-client/contracts/entities.js'
 import { Base } from './base.js'
+import type { AdLib } from './adLib.js'
 import type { OutputLayer } from './outputLayer.js'
 import type { Part } from './part.js'
 import type { Rundown } from './rundown.js'
@@ -72,6 +73,11 @@ export class Playlist extends Base implements IPlaylist {
 	/** The output layers of this playlist's show style. */
 	get outputLayers(): OutputLayer[] {
 		return this.client.outputLayers.childrenOf(this.id)
+	}
+
+	/** The global adLibs of this playlist: the ones not tied to a part. */
+	get globalAdLibs(): AdLib[] {
+		return this.client.adLibs.childrenOf(this.id, this.client.playlists)
 	}
 
 	/** The t-timers of this playlist, sorted by index. */
