@@ -3,18 +3,16 @@ import { EntityType } from '#lsg-client/contracts/entities.js'
 import type { Snapshot } from '#lsg-client/mappers/legacy/snapshot.js'
 import { TopicMapper } from '#lsg-client/mappers/legacy/topicMapper.js'
 
-/** The segments of the active playlist, with their timing. */
+/** The timing of the segments of the active playlist, added to the segments the resolvedPlaylist topic creates. */
 export class SegmentsTopic extends TopicMapper<'segments'> {
 	constructor() {
-		super('segments', [EntityType.SEGMENT_STATUS])
+		super('segments', [EntityType.SEGMENT])
 	}
 
-	protected map({ rundownPlaylistId: playlistId, segments }: SegmentsEvent, snapshot: Snapshot): void {
-		// No playlist id: no playlist is active.
-		if (playlistId === null) return
-
-		for (const segment of segments) {
-			snapshot.add(EntityType.SEGMENT_STATUS, { ...segment, playlistId }, { playlistId })
+	protected map({ segments }: SegmentsEvent, snapshot: Snapshot): void {
+		for (const { id, timing } of segments) {
+			const { expectedDurationMs, budgetDurationMs, countdownType } = timing
+			snapshot.enrich(EntityType.SEGMENT, id, { timing: { expectedDurationMs, budgetDurationMs, countdownType } })
 		}
 	}
 }

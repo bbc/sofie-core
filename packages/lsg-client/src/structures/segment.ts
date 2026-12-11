@@ -14,7 +14,7 @@ export class Segment extends Base<SegmentEntity> {
 	public rank!: number
 	public isHidden!: boolean
 	public publicData?: ResolvedSegment['publicData']
-	public timing!: ResolvedSegment['timing']
+	public timing!: SegmentEntity['timing']
 	public additionalProperties?: ResolvedSegment['additionalProperties']
 
 	constructor(client: SofieClient, data: SegmentEntity) {

@@ -77,6 +77,10 @@ export class LegacyMapper extends GranularSource {
 		for (const topic of this.topics) {
 			if (topic.latest) next.merge(topic.latest)
 		}
+		// Only once every topic has added its entities, so an enrichment finds its entity whatever the topic order.
+		for (const topic of this.topics) {
+			if (topic.latest) next.enrichFrom(topic.latest)
+		}
 
 		for (const { type, entity } of next.changedSince(this.previous)) this.send(type, { type: 'upsert', entity })
 		for (const { type, entity, parent } of this.previous.missingFrom(next)) {

@@ -12,7 +12,7 @@ import type {
 	ResolvedPlaylistEvent,
 	ResolvedRundown,
 	ResolvedSegment,
-	Segment,
+	SegmentCountdownType,
 	SourceLayer,
 	StudioEvent,
 	TTimerStatus,
@@ -40,7 +40,6 @@ export enum EntityType {
 	PLAYLIST_STATUS = 'playlistStatus',
 	ACTIVE_PLAYLIST = 'activePlaylist',
 	ACTIVE_PIECE = 'activePiece',
-	SEGMENT_STATUS = 'segmentStatus',
 	AD_LIB = 'adLib',
 	PACKAGE = 'package',
 	BUCKET = 'bucket',
@@ -53,8 +52,23 @@ export type RundownEntity = Omit<ResolvedRundown, 'segments'> & {
 	playlistId: string
 }
 
-export type SegmentEntity = Omit<ResolvedSegment, 'parts' | 'sourceLayers' | 'outputLayers'> & {
+/**
+ * The segment timing of every topic that has it, as one object.
+ * Temporary: timing is replaced by t-timer style timing on main.
+ */
+export type SegmentTiming = ResolvedSegment['timing'] & {
+	/** From the segments and activePlaylist topics. */
+	expectedDurationMs?: number
+	/** From the segments and activePlaylist topics. Default: `part_expected_duration`. */
+	countdownType?: SegmentCountdownType
+	/** Only while the segment is the current one (from the activePlaylist topic). */
+	projectedEndTime?: number
+}
+
+/** From the resolvedPlaylist topic; the segments and activePlaylist topics add to its timing. */
+export type SegmentEntity = Omit<ResolvedSegment, 'parts' | 'sourceLayers' | 'outputLayers' | 'timing'> & {
 	rundownId: string
+	timing: SegmentTiming
 }
 
 export type PartEntity = Omit<ResolvedPart, 'pieces'> & {
@@ -103,11 +117,6 @@ export type ActivePieceEntity = PieceStatus & {
 	playlistId: string
 }
 
-// From the segments topic.
-export type SegmentStatusEntity = Segment & {
-	playlistId: string
-}
-
 // From the adLibs and buckets topics.
 /** Where an adLib lives: a part (rundown adLib), the playlist (global adLib) or a bucket. */
 export type AdLibParent =
@@ -153,7 +162,6 @@ export interface Entities {
 	[EntityType.PLAYLIST_STATUS]: PlaylistStatusEntity
 	[EntityType.ACTIVE_PLAYLIST]: ActivePlaylistEntity
 	[EntityType.ACTIVE_PIECE]: ActivePieceEntity
-	[EntityType.SEGMENT_STATUS]: SegmentStatusEntity
 	[EntityType.AD_LIB]: AdLibEntity
 	[EntityType.PACKAGE]: PackageEntity
 	[EntityType.BUCKET]: BucketEntity

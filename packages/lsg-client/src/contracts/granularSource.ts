@@ -20,7 +20,6 @@ export interface GranularEvents {
 	[EntityType.PLAYLIST_STATUS]: [Upsert<EntityType.PLAYLIST_STATUS> | Remove<{ studioId: string }>]
 	[EntityType.ACTIVE_PLAYLIST]: [Upsert<EntityType.ACTIVE_PLAYLIST> | Remove]
 	[EntityType.ACTIVE_PIECE]: [Upsert<EntityType.ACTIVE_PIECE> | Remove<{ playlistId: string }>]
-	[EntityType.SEGMENT_STATUS]: [Upsert<EntityType.SEGMENT_STATUS> | Remove<{ playlistId: string }>]
 	[EntityType.AD_LIB]: [Upsert<EntityType.AD_LIB> | Remove<{ parent: AdLibParent }>]
 	[EntityType.PACKAGE]: [Upsert<EntityType.PACKAGE> | Remove<{ playlistId: string }>]
 	[EntityType.BUCKET]: [Upsert<EntityType.BUCKET> | Remove]
