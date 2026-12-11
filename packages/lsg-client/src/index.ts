@@ -16,6 +16,7 @@ export { Segment } from './structures/segment.js'
 export { Part } from './structures/part.js'
 
 export { useSofie } from './react/useSofie.js'
+export { SofieProvider, useSofieClient } from './react/sofieProvider.js'
 
 export {
 	ResolvedPartState,

@@ -1,15 +1,17 @@
 import { useCallback, useRef, useState, useSyncExternalStore } from 'react'
 import type { SofieClient } from '#lsg-client/client/index.js'
+import { useSofieClient } from '#lsg-client/react/sofieProvider.js'
 
 /**
- * Selects a value from the client, and re-renders only when that value changes.
+ * Selects a value from the client of the nearest SofieProvider, and re-renders only when that value changes.
  * The selector runs again after every tick in which anything in the registry changed.
  * Arrays and plain objects are compared one level deep, so a selector can return a list of structures or the fields a component shows.
  *
  * Structures keep their identity when their fields change.
  * So select the fields you show (e.g. `() => ({ name: part.name, isLive: part.isLive })`), not the structure itself.
  */
-export function useSofie<T>(client: SofieClient, selector: (client: SofieClient) => T): T {
+export function useSofie<T>(selector: (client: SofieClient) => T): T {
+	const client = useSofieClient()
 	const selectorRef = useRef(selector)
 	selectorRef.current = selector
 	const [selection] = useState(() => new Selection<T>())
