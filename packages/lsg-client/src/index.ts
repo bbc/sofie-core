@@ -15,7 +15,7 @@ export { Rundown } from './structures/rundown.js'
 export { Segment } from './structures/segment.js'
 export { Part } from './structures/part.js'
 
-export { useLiveState } from './react/useLiveState.js'
+export { useSofie } from './react/useSofie.js'
 
 export {
 	ResolvedPartState,

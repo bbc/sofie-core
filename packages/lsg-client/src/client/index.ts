@@ -16,6 +16,10 @@ export class SofieClient extends EventEmitter {
 	public readonly segments: SegmentManager
 	public readonly parts: PartManager
 	public readonly rest: RestHandler
+	/** Bumped on every change in any manager. */
+	public revision = 0
+	/** Whether a change event is already scheduled for this tick. */
+	private changeScheduled = false
 	/** The single connection to the Live Status Gateway, shared by the LSG handlers. */
 	private readonly connection: LiveStatusGatewayClient
 	private ws: LSGHandler
@@ -59,6 +63,29 @@ export class SofieClient extends EventEmitter {
 			this.ws.maybeUnsubscribe(event)
 		}
 		return this
+	}
+
+	/**
+	 * Called by the managers on every change.
+	 * Listeners hear about it once per tick, however many entities changed in it (one LSG message changes many).
+	 */
+	notifyChange(): void {
+		this.revision++
+		if (this.changeScheduled) return
+
+		this.changeScheduled = true
+		queueMicrotask(() => {
+			this.changeScheduled = false
+			this.emit('change')
+		})
+	}
+
+	/** Calls the listener after every tick in which anything in the registry changed. */
+	onChange(listener: () => void): () => void {
+		// eventemitter3's off() removes every copy of a function, so each registration gets its own wrapper.
+		const wrapped = () => listener()
+		this.on('change', wrapped)
+		return () => this.off('change', wrapped)
 	}
 
 	/** Disconnects from the Live Status Gateway and stops reconnecting, until connect() is called again. */

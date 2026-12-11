@@ -36,13 +36,13 @@ export abstract class BaseManager<T extends Base<TData>, TData extends { id: str
 
 		if (existing) {
 			existing._patch(data)
-			this.revision++
+			this.changed()
 			return existing
 		}
 
 		const newInstance = new this.StructureCtor(this.client, data, ...extraArgs)
 		this.cache.set(data.id, newInstance)
-		this.revision++
+		this.changed()
 
 		return newInstance
 	}
@@ -59,9 +59,7 @@ export abstract class BaseManager<T extends Base<TData>, TData extends { id: str
 
 	public remove(id: string): boolean {
 		const removed = this.cache.delete(id)
-		if (removed) {
-			this.revision++
-		}
+		if (removed) this.changed()
 		return removed
 	}
 
@@ -80,6 +78,12 @@ export abstract class BaseManager<T extends Base<TData>, TData extends { id: str
 			}
 		}
 		return children.sort((a, b) => a.rank - b.rank).map((child) => child.structure)
+	}
+
+	/** Marks a change in this level, and in the client as a whole. */
+	private changed(): void {
+		this.revision++
+		this.client.notifyChange()
 	}
 
 	/** Links this manager below another one. Called by the subclass constructor. */
