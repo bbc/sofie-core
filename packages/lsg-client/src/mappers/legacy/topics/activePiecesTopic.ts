@@ -3,18 +3,20 @@ import { EntityType } from '#lsg-client/contracts/entities.js'
 import type { Snapshot } from '#lsg-client/mappers/legacy/snapshot.js'
 import { TopicMapper } from '#lsg-client/mappers/legacy/topicMapper.js'
 
-/** The pieces on air in the active playlist. */
+/** Marks the pieces on air in the active playlist. */
 export class ActivePiecesTopic extends TopicMapper<'activePieces'> {
 	constructor() {
-		super('activePieces', [EntityType.ACTIVE_PIECE])
+		super('activePieces', [EntityType.PIECE])
 	}
 
-	protected map({ rundownPlaylistId: playlistId, activePieces }: ActivePiecesEvent, snapshot: Snapshot): void {
-		// No playlist id: no playlist is active.
-		if (playlistId === null) return
-
-		for (const piece of activePieces) {
-			snapshot.add(EntityType.ACTIVE_PIECE, { ...piece, playlistId }, { playlistId })
+	protected map({ activePieces }: ActivePiecesEvent, snapshot: Snapshot): void {
+		for (const { id: instanceId, abSessions } of activePieces) {
+			// The gateway sends the piece instance id here, which the resolvedPlaylist topic has as instanceId.
+			// The AB sessions here carry the assigned players, so they replace the resolved ones when there are any.
+			snapshot.enrichWhere(EntityType.PIECE, (piece) => piece.instanceId === instanceId, {
+				isActive: true,
+				abSessions: abSessions?.length ? abSessions : undefined,
+			})
 		}
 	}
 }

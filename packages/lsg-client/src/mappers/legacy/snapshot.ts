@@ -13,7 +13,10 @@ export type Enrichment<T> = { [P in keyof T]?: T[P] extends object ? Partial<T[P
 /** Every entity of one LSG message, or of the latest messages of all topics combined, flat. */
 export class Snapshot {
 	private readonly entries = new Map<string, SnapshotEntry>()
-	private readonly enrichments: { key: string; fields: object }[] = []
+	private readonly enrichments: (
+		| { key: string; fields: object }
+		| { type: EntityType; matches: (entity: Entities[EntityType]) => boolean; fields: object }
+	)[] = []
 
 	add<K extends EntityType>(type: K, entity: Entities[K], parent: object): void {
 		this.entries.set(`${type}:${entity.id}`, { type, entity, parent })
@@ -25,6 +28,16 @@ export class Snapshot {
 	 */
 	enrich<K extends EntityType>(type: K, id: string, fields: Enrichment<Entities[K]>): void {
 		this.enrichments.push({ key: `${type}:${id}`, fields })
+	}
+
+	/** Like enrich, for entities found by another field than their id (e.g. a piece by its instance id). */
+	enrichWhere<K extends EntityType>(
+		type: K,
+		matches: (entity: Entities[K]) => boolean,
+		fields: Enrichment<Entities[K]>
+	): void {
+		// Only entities of this type are handed to it, so it may take the entity of its own type.
+		this.enrichments.push({ type, matches: matches as (entity: Entities[EntityType]) => boolean, fields })
 	}
 
 	/**
@@ -49,9 +62,21 @@ export class Snapshot {
 
 	/** Applies the enrichments of another snapshot to the entities here. Called once every topic is merged. */
 	enrichFrom(other: Snapshot): void {
-		for (const { key, fields } of other.enrichments) {
-			const existing = this.entries.get(key)
-			if (existing) this.entries.set(key, { ...existing, entity: this.combine(existing.entity, fields) })
+		for (const enrichment of other.enrichments) {
+			if ('key' in enrichment) {
+				const existing = this.entries.get(enrichment.key)
+				if (existing)
+					this.entries.set(enrichment.key, {
+						...existing,
+						entity: this.combine(existing.entity, enrichment.fields),
+					})
+				continue
+			}
+
+			for (const [key, entry] of this.entries) {
+				if (entry.type !== enrichment.type || !enrichment.matches(entry.entity)) continue
+				this.entries.set(key, { ...entry, entity: this.combine(entry.entity, enrichment.fields) })
+			}
 		}
 	}
 

@@ -5,7 +5,6 @@ import type {
 	NotificationObj,
 	OutputLayer,
 	PackageInfoStatus,
-	PieceStatus,
 	ResolvedPart,
 	ResolvedPiece,
 	ResolvedPlaylistEvent,
@@ -36,7 +35,6 @@ export enum EntityType {
 	OUTPUT_LAYER = 'outputLayer',
 	T_TIMER = 'tTimer',
 	STUDIO = 'studio',
-	ACTIVE_PIECE = 'activePiece',
 	AD_LIB = 'adLib',
 	PACKAGE = 'package',
 	BUCKET = 'bucket',
@@ -113,9 +111,14 @@ export type PartEntity = Omit<ResolvedPart, 'pieces' | 'timing'> & {
 	timing: PartTiming
 }
 
-/** Its AB session assignments stay inside it: they have no id of their own. */
+/**
+ * From the resolvedPlaylist topic; the activePieces topic adds to it.
+ * Its AB session assignments stay inside it: they have no id of their own.
+ */
 export type PieceEntity = ResolvedPiece & {
 	partId: string
+	/** True while the piece is on air (from the activePieces topic); absent otherwise. */
+	isActive?: boolean
 }
 
 // The LSG lists the layers per segment, but they belong to the show style: the same layer shows up in many segments.
@@ -137,11 +140,6 @@ export type TTimerEntity = TTimerStatus & {
 // From the studio topic.
 export type StudioEntity = Omit<StudioEvent, 'event' | 'id' | 'playlists'> & {
 	id: string
-}
-
-// From the activePieces topic.
-export type ActivePieceEntity = PieceStatus & {
-	playlistId: string
 }
 
 // From the adLibs and buckets topics.
@@ -186,7 +184,6 @@ export interface Entities {
 	[EntityType.OUTPUT_LAYER]: OutputLayerEntity
 	[EntityType.T_TIMER]: TTimerEntity
 	[EntityType.STUDIO]: StudioEntity
-	[EntityType.ACTIVE_PIECE]: ActivePieceEntity
 	[EntityType.AD_LIB]: AdLibEntity
 	[EntityType.PACKAGE]: PackageEntity
 	[EntityType.BUCKET]: BucketEntity
